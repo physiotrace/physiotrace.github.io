@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PhysioTRACE: Provenance-Aware Stress Tests for Physiological Foundation Models</title>
+<link rel="canonical" href="https://physiotrace.github.io/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://physiotrace.github.io/">
+<meta property="og:title" content="PhysioTRACE: Provenance-Aware Stress Tests for Physiological Foundation Models">
+<meta property="og:description" content="A behavioral audit that tests whether a task head on a frozen physiological foundation model relies on how the signal was recorded. ICLR 2027.">
+<meta property="og:image" content="https://physiotrace.github.io/fig/fig1_shortcut.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="description" content="PhysioTRACE is a behavioral audit that tests whether a task head on a frozen physiological foundation model relies on how the signal was recorded. ICLR 2027.">
+<style>
+:root{
+  color-scheme:light;
+  --page:#ffffff;--surface:#ffffff;--ink:#1A2435;--ink2:#5a6475;--grid:#e6e9ee;--axis:#c3c8d1;
+  --border:rgba(26,36,53,.14);--teal:#00AEC7;--yellow:#FFF32A;--wash:rgba(0,174,199,.10);
+  --s1:#00AEC7;--s2:#f47230;--good:#0aac23;--crit:#dc3c3d;--code:#f4f6f8;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--page);color:var(--ink);font:17px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:var(--ink);text-decoration-color:var(--teal);text-decoration-thickness:2px;text-underline-offset:3px}
+a:hover{background:var(--wash)}
+main{max-width:920px;margin:0 auto;padding:0 20px 80px}
+section{margin-top:72px}
+h1{font-size:clamp(28px,4.6vw,44px);line-height:1.15;margin:12px 0 16px;letter-spacing:-.01em}
+h2{font-size:26px;line-height:1.25;margin:0 0 12px}
+h2::before{content:"";display:block;width:40px;height:4px;border-radius:2px;background:var(--teal);margin-bottom:14px}
+.hl{background:linear-gradient(transparent 58%,var(--yellow) 58%)}
+.topbar{padding:14px 0 0;margin-left:-8px}
+.topbar img{display:block;height:96px;width:auto}
+.topbar a{display:inline-block}.topbar a:hover{background:none}
+.affil{list-style:none;padding:0;margin:0 0 20px;font-size:14px;color:var(--ink2)}
+.affil sup,.authors sup{font-size:.7em}
+h3{font-size:18px;margin:0 0 6px}
+p{margin:0 0 14px}
+.lede{font-size:20px;color:var(--ink2);max-width:720px}
+.muted{color:var(--ink2)}
+.small{font-size:14px}
+header.hero{padding:36px 0 8px}
+.venue{display:inline-block;font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:4px 12px;background:var(--yellow)}
+.authors{font-size:17px;margin:0 0 8px}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 0}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;cursor:pointer;font-family:inherit}
+.btn:hover{background:var(--wash)}
+.btn.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn.primary:hover{opacity:.88;background:var(--ink)}
+.btn[aria-disabled=true]{opacity:.55;cursor:default;pointer-events:none}
+.btn code{font-size:14px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:22px}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+@media (max-width:760px){.g2,.g3,.g4{grid-template-columns:1fr}.g4.stats{grid-template-columns:repeat(2,1fr)}}
+#h-problem~.grid .stat b{display:inline;background:linear-gradient(transparent 62%,var(--yellow) 62%)}
+#h-problem~.grid .stat>span{display:block;margin-top:4px}
+.step{border-top:4px solid var(--teal)}
+.stat b{display:block;font-size:30px;line-height:1.15;font-weight:650}
+.stat span{font-size:14px;color:var(--ink2)}
+.step .n{font-size:13px;font-weight:700;color:var(--ink2);letter-spacing:.06em;text-transform:uppercase}
+.step p{font-size:15px;margin:0;color:var(--ink2)}
+.seg{display:inline-flex;max-width:100%;overflow-x:auto;border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--surface)}
+.seg button{white-space:nowrap;border:0;background:none;color:var(--ink);font:inherit;font-size:15px;padding:8px 14px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--border)}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.controls{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center;margin:0 0 14px}
+.switch{display:inline-flex;align-items:center;gap:8px;font-size:15px;cursor:pointer}
+.switch input{width:18px;height:18px;accent-color:var(--s1)}
+input[type=range]{accent-color:var(--ink);width:100%}
+.ticks{display:flex;justify-content:space-between;font-size:13px;color:var(--ink2);margin-top:2px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--ink2);margin:4px 0 2px}
+.key{display:inline-block;width:18px;height:0;border-top:3px solid;vertical-align:middle;margin-right:6px;border-radius:2px}
+.key.dash{border-top-style:dashed;border-top-width:2px;opacity:.6}
+svg{display:block;width:100%;height:auto}
+svg text{font:12px system-ui,-apple-system,"Segoe UI",sans-serif;fill:var(--ink2)}
+.plot{position:relative}
+.tip{position:absolute;pointer-events:none;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.12);min-width:150px;display:none;z-index:2}
+.tip .t{color:var(--ink2);margin-bottom:4px}
+.tip .r{display:flex;justify-content:space-between;gap:14px}
+.tip .r b{font-variant-numeric:tabular-nums}
+.note{font-size:15px;color:var(--ink2);margin:10px 0 0}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{padding:9px 10px;text-align:right;border-bottom:1px solid var(--grid);font-variant-numeric:tabular-nums;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+th{font-weight:600;color:var(--ink2);font-size:13px;white-space:normal}
+#verdicts th,#verdicts td{padding:9px 7px}
+tr.grp td{font-size:12.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--ink2);padding-top:16px}
+.tablewrap{overflow-x:auto}
+.badge{display:inline-flex;align-items:center;gap:6px;font-weight:600;white-space:nowrap}
+.badge i{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;color:#fff;font-style:normal;font-size:12px;line-height:1}
+.badge.cert i{background:var(--good)}.badge.not i{background:var(--crit)}.badge.none i{background:var(--ink2)}
+.changed{font-size:12px;color:var(--ink2);display:block;font-weight:400}
+details{margin-top:12px}summary{cursor:pointer;font-size:14px;color:var(--ink2)}
+pre{background:var(--code);border:1px solid var(--border);border-radius:10px;padding:14px 16px;overflow-x:auto;font:13.5px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;margin:0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em}
+.codebox{position:relative}
+.copy{position:absolute;top:8px;right:8px;font:inherit;font-size:12.5px;padding:4px 10px;border-radius:7px;border:1px solid var(--border);background:var(--surface);color:var(--ink);cursor:pointer}
+footer{margin-top:72px;padding-top:20px;border-top:1px solid var(--grid);font-size:14px;color:var(--ink2)}
+:focus-visible{outline:2px solid var(--s1);outline-offset:2px}
+figure{margin:0 0 14px}
+.fig{display:block;width:100%;padding:14px;background:#fff;border:1px solid var(--border);border-radius:14px;cursor:zoom-in;font:inherit;color:inherit}
+.fig:hover{border-color:var(--teal)}
+.fig img{display:block;width:100%;height:auto}
+.fig.narrow img{max-width:640px;margin:0 auto}
+figcaption{font-size:14px;color:var(--ink2);margin-top:8px}
+.thumbs figcaption b{color:var(--ink)}
+.term{border-bottom:2px dotted var(--teal);cursor:help}
+.thumbs .wide{grid-column:1/-1}.fig.mid img{max-width:820px;margin:0 auto}
+.term:hover{background:var(--wash)}
+dialog{border:0;border-radius:16px;padding:0;color:var(--ink);background:#fff;width:min(520px,94vw);max-height:92vh;box-shadow:0 20px 60px rgba(26,36,53,.35)}
+dialog.wide{width:min(1150px,96vw)}
+dialog::backdrop{background:rgba(26,36,53,.55)}
+.pop-body{padding:24px 26px 22px;font-size:16px}
+.pop-body h3{font-size:20px;margin:0 36px 10px 0}
+.pop-body p:last-child{margin-bottom:0}
+.pop-body img{display:block;width:100%;height:auto;margin-bottom:12px}
+.pop-body dl{display:grid;grid-template-columns:minmax(90px,auto) 1fr;gap:6px 14px;margin:0 0 14px;font-size:15px}
+.pop-body dt{color:var(--ink2)}.pop-body dd{margin:0}
+.pop-close{position:absolute;top:10px;right:10px;width:34px;height:34px;border-radius:50%;border:1px solid var(--border);background:#fff;color:var(--ink);font-size:18px;line-height:1;cursor:pointer}
+.pop-close:hover{background:var(--wash)}
+.fold{margin-top:0}
+.fold>summary{list-style:none;cursor:pointer;font-size:inherit;color:var(--ink)}
+.fold>summary::-webkit-details-marker{display:none}
+.fold>summary p{margin-bottom:10px}
+.fold-hint{display:inline-flex;align-items:center;gap:8px;font-size:15px;font-weight:600;border-bottom:2px solid var(--yellow)}
+.fold-hint::after{content:"";width:8px;height:8px;border-right:2px solid var(--ink);border-bottom:2px solid var(--ink);transform:rotate(45deg) translateY(-3px);transition:transform .2s}
+.fold[open] .fold-hint::after{transform:rotate(-135deg) translate(-2px,-1px)}
+.fold>summary:hover .fold-hint{background:var(--wash)}
+.fold .when-open,.fold[open] .when-closed{display:none}
+.fold[open] .when-open{display:inline}
+.fold>.grid{margin-top:16px}
+.eeg-top{display:grid;grid-template-columns:1fr 210px;gap:8px 24px;align-items:start}
+@media (max-width:560px){.eeg-top{grid-template-columns:1fr}.head-fig{justify-self:center}}
+.ref-what{font-size:15px;color:var(--ink2);margin:4px 0 8px}
+.ref-now{font-size:15px;margin:0;min-height:3em}
+.head-fig{margin:-6px 0 0;width:210px}
+.head-fig svg text{font-size:10px}
+.head-legend{display:flex;justify-content:center;gap:12px;font-size:12px;color:var(--ink2);margin-top:2px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+.dot.shown{background:var(--ink)}.dot.ref{background:var(--teal);box-shadow:0 0 0 2px #fff,0 0 0 3px var(--teal)}
+.ds{display:flex;flex-direction:column;gap:6px}
+.ds .tag{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--ink2)}
+.ds p{font-size:15px;color:var(--ink2);margin:0;flex:1}
+.ds .row{display:flex;gap:14px;align-items:center;margin-top:8px;font-size:14.5px;font-weight:600}
+.linkbtn{font:inherit;font-weight:600;color:var(--ink);background:none;border:0;padding:0;cursor:pointer;border-bottom:2px solid var(--yellow)}
+.linkbtn:hover{background:var(--wash)}
+</style>
+</head>
+<body>
+<main>
+
+<div class="topbar"><a href="https://mbzuai.ac.ae"><img src="mbzuai-logo.png" alt="Mohamed bin Zayed University of Artificial Intelligence" width="240" height="96"></a></div>
+
+<header class="hero">
+  <span class="venue">ICLR 2027</span>
+  <h1><span class="hl">PhysioTRACE</span>: Provenance-Aware Stress Tests for Physiological Foundation Models</h1>
+  <p class="authors">Ayana Mussabayeva<sup>1</sup>, Anuar Aimoldin<sup>1</sup>, Olivier Oullier<sup>1,2,3</sup>, Xue Liu<sup>1,4</sup>, Kun Zhang<sup>5,1</sup></p>
+  <ol class="affil">
+    <li><sup>1</sup> Mohamed bin Zayed University of Artificial Intelligence</li>
+    <li><sup>2</sup> Inclusive Brains</li>
+    <li><sup>3</sup> Biotech Dental Group</li>
+    <li><sup>4</sup> McGill University</li>
+    <li><sup>5</sup> Carnegie Mellon University</li>
+  </ol>
+  <p class="lede">A frozen encoder can pass transfer benchmarks while the head built on it reads how the signal was recorded. PhysioTRACE tests the head's behavior directly and certifies a fix only when it is specific and safe.</p>
+  <div class="btns">
+    <a class="btn primary" href="https://arxiv.org/abs/2609.34466">Paper (arXiv)</a>
+    <a class="btn" href="https://github.com/AyanaMussabayeva/physiotrace">Library on GitHub</a>
+    <a class="btn" href="https://github.com/AyanaMussabayeva/physiotrace/blob/main/docs/tutorial.ipynb">Tutorial</a>
+    <button class="btn" data-copy="pip install physiotrace"><code>pip install physiotrace</code><span class="muted small">copy</span></button>
+  </div>
+</header>
+
+<section aria-labelledby="h-problem">
+  <h2 id="h-problem">The same record can look different, and a head can learn the difference</h2>
+  <p>How a signal was recorded leaves a trace in the waveform. Change the EEG reference and the amplitudes and topographies change, while the patient and the diagnosis stay the same. We call this trace <span class="term" role="button" tabindex="0" data-pop="t-prov">acquisition provenance</span>. In collected data provenance is rarely independent of the diagnosis, because sites and devices differ in whom they record. A task head can then use provenance as a shortcut and fail when collection practices change.</p>
+  <figure>
+    <button class="fig narrow" aria-label="Enlarge Figure 1"><img src="fig/fig1_shortcut.png" width="1600" height="1161" loading="lazy" alt="Diagram: latent physiology passes through an acquisition operator that depends on provenance; a frozen encoder keeps a provenance component that an exposed head can use; under the stress test the exposed head loses AUROC and the control head does not."></button>
+    <figcaption><b>Figure 1.</b> (a) Provenance u, such as device or reference, shapes the recorded waveform x of latent physiology z and is associated with the target y only through data collection. (b) A frozen encoder retains a low-rank provenance component U. The exposed head is fitted where y and u are associated, the control head where they are independent. (c) Reversing only the association lowers the exposed head by the excess vulnerability G. The control head, and the exposed head with U removed, are unaffected.</figcaption>
+  </figure>
+  <p>The interactive example below shows the simplest case of provenance, the EEG reference.</p>
+  <div class="card">
+    <div class="eeg-top">
+      <div>
+        <div class="controls">
+          <span class="small muted">EEG reference</span>
+          <div class="seg" id="ref-seg" role="group" aria-label="EEG reference">
+            <button data-ref="LE" aria-pressed="false">Linked ears</button>
+            <button data-ref="AVG" aria-pressed="true">Average</button>
+            <button data-ref="CZREF" aria-pressed="false">Cz</button>
+          </div>
+        </div>
+        <p class="ref-what">An EEG channel is the voltage between a scalp electrode and a <em>reference</em>. Which reference is used is a recording choice, made by the lab or in software.</p>
+        <p class="ref-now" id="ref-now" aria-live="polite"></p>
+      </div>
+      <figure class="head-fig">
+        <div id="head"></div>
+        <figcaption class="head-legend"><span><i class="dot shown"></i>channels plotted</span><span><i class="dot ref"></i>reference</span></figcaption>
+      </figure>
+    </div>
+    <div id="eeg"></div>
+    <p class="note">Two seconds of one record from the NMT scalp EEG dataset, four channels, re-referenced in software. The bold trace is the selected reference and the thin traces are the other two. Nothing about the patient changes.</p>
+  </div>
+  <div class="grid g3" style="margin-top:14px">
+    <div class="card stat"><b>44.5%</b><span>of held-out records change their predicted class with the reference, for a head trained where one reference co-occurs with the abnormal class</span></div>
+    <div class="card stat"><b>13.8%</b><span>for a <span class="term" role="button" tabindex="0" data-pop="t-ctl">control head</span> trained on the same embeddings with reference and diagnosis independent</span></div>
+    <div class="card stat"><b>0.84 → 0.61</b><span>AUROC of the first head when only the reference–diagnosis association is reversed on the same records</span></div>
+  </div>
+</section>
+
+<section aria-labelledby="h-gap">
+  <h2 id="h-gap">Two common measurements do not answer the question</h2>
+  <div class="grid g2">
+    <div class="card"><h3>Shifted transfer</h3><p class="muted" style="margin:0">Asks whether utility survives a change of acquisition. Transfer can fail for reasons unrelated to provenance, and a relied-upon component can leave transfer scores unchanged.</p></div>
+    <div class="card"><h3>Provenance probing</h3><p class="muted" style="margin:0">Asks whether acquisition can be decoded from the embedding. A head can ignore what a probe recovers easily. What is accessible is not what is used.</p></div>
+  </div>
+  <p style="margin-top:14px">Reliance is a property of the head's decisions. It can only be established by changing what the head could rely on and watching what it does.</p>
+</section>
+
+<section aria-labelledby="h-audit">
+  <h2 id="h-audit">The audit in four steps</h2>
+  <figure>
+    <button class="fig" aria-label="Enlarge Figure 2"><img src="fig/fig2_axes.png" width="2000" height="539" loading="lazy" alt="The four axes: Recover decodes provenance from the embedding, Stress reverses the association, Intervene projects out the component U, Verify compares the targeted removal with random controls and checks utility."></button>
+    <figcaption><b>Figure 2.</b> The four PhysioTRACE axes. Colors and shapes denote provenance groups and target classes in the embedding space.</figcaption>
+  </figure>
+  <div class="grid g4">
+    <div class="card step"><div class="n">1 · Recover</div><h3>Is there anything to rely on?</h3><p>A calibrated probe measures how decodable provenance is, reported as <span class="term" role="button" tabindex="0" data-pop="t-lpi">Linear Provenance Information</span> in bits per recording unit. It never yields a verdict.</p></div>
+    <div class="card step"><div class="n">2 · Stress</div><h3>Does the head use it?</h3><p>On the same held-out records, only the provenance–target association is reversed. The <span class="term" role="button" tabindex="0" data-pop="t-g">excess vulnerability G</span> is how much more the <span class="term" role="button" tabindex="0" data-pop="t-exp">exposed head</span> degrades than a <span class="term" role="button" tabindex="0" data-pop="t-ctl">control head</span>.</p></div>
+    <div class="card step"><div class="n">3 · Intervene</div><h3>Can it be removed?</h3><p>A low-rank provenance component is localized on training data and projected out. Both heads stay fixed.</p></div>
+    <div class="card step"><div class="n">4 · Verify</div><h3>Is the fix real and safe?</h3><p>The removal is certified only if it beats <span class="term" role="button" tabindex="0" data-pop="t-rand">matched random subspaces</span> and keeps utility within a <span class="term" role="button" tabindex="0" data-pop="t-delta">margin δ</span> declared in advance.</p></div>
+  </div>
+  <p style="margin-top:14px">Every audit ends in one of three verdicts: <strong>no reliance</strong>, <strong>reliance, remedy certified</strong>, or <strong>reliance, remedy not certified</strong>.</p>
+</section>
+
+<section aria-labelledby="h-stress">
+  <h2 id="h-stress">Try the stress test</h2>
+  <p>Records, labels, embeddings and heads are identical in every regime. Only the association between provenance and the target changes. Move the slider from the association the head was trained under to its reverse, then apply the removal.</p>
+  <div class="card">
+    <div class="controls">
+      <div class="seg" id="audit-seg" role="group" aria-label="Audit">
+        <button data-audit="nmt" aria-pressed="true">EEG · NMT references</button>
+        <button data-audit="ecgf" aria-pressed="false">ECG · ECGFounder</button>
+        <button data-audit="clef" aria-pressed="false">ECG · CLEF-Small</button>
+      </div>
+      <label class="switch"><input type="checkbox" id="removed"> Apply the removal</label>
+    </div>
+    <p class="small muted" id="audit-desc" style="margin:0 0 10px"></p>
+    <label class="small muted" for="regime">Provenance–target association at evaluation</label>
+    <input type="range" id="regime" min="0" max="2" step="1" value="0">
+    <div class="ticks" id="regime-ticks"></div>
+    <div class="legend" aria-hidden="true">
+      <span><i class="key" style="border-color:var(--s2)"></i>Exposed head</span>
+      <span><i class="key" style="border-color:var(--s1)"></i>Control head</span>
+      <span id="ghost-legend" hidden><i class="key dash" style="border-color:var(--ink2)"></i>Before the removal</span>
+    </div>
+    <div class="plot" id="stress-plot"><div class="tip" id="stress-tip"></div></div>
+    <div class="grid g4 stats" style="margin-top:12px">
+      <div class="stat"><b id="r-exp">–</b><span>Exposed head, AUROC</span></div>
+      <div class="stat"><b id="r-ctl">–</b><span>Control head, AUROC</span></div>
+      <div class="stat"><b id="r-g">–</b><span>Excess vulnerability G</span></div>
+      <div class="stat"><b id="r-u">–</b><span id="r-u-label">Utility change</span></div>
+    </div>
+    <p class="note" id="regime-note"></p>
+    <p class="note" id="audit-verdict"></p>
+    <details><summary>Values as a table</summary><div class="tablewrap" id="stress-table"></div></details>
+  </div>
+</section>
+
+<section aria-labelledby="h-verdicts">
+  <h2 id="h-verdicts">Eight audits, three verdicts</h2>
+  <p>The verdict follows a declared rule. Reliance is detected when G is at least ε and its 95% lower bound is above zero. A remedy is certified when it beats every matched random control and the 95% lower bound of the utility change stays above −δ. In the paper ε and δ are fixed before evaluation. Move them to see how each verdict depends on the declaration.</p>
+  <div class="card">
+    <div class="controls">
+      <label style="flex:1 1 240px"><span class="small muted">Reliance threshold ε = <b id="eps-val">0.010</b></span><input type="range" id="eps" min="0.005" max="0.1" step="0.005" value="0.01"></label>
+      <label class="switch"><input type="checkbox" id="declared" checked> Margins δ as declared in the paper</label>
+      <label style="flex:1 1 240px"><span class="small muted">Utility margin δ = <b id="delta-val">declared</b></span><input type="range" id="delta" min="0.005" max="0.06" step="0.005" value="0.01" disabled></label>
+    </div>
+    <div class="tablewrap">
+      <table id="verdicts">
+        <thead><tr><th>Audit</th><th>G</th><th>G after removal</th><th>Beats random controls</th><th>Utility change<br>(95% lower bound)</th><th>δ</th><th style="text-align:left">Verdict</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="note">Paired EEG audits use NMT with an induced reference shortcut and rank-two removal. Observational ECG audits use the two most frequent devices at one PTB-XL site and rank-one removal. The weak pair has a natural device–diagnosis odds ratio of 1.04 and stops before the removal.</p>
+  </div>
+</section>
+
+<section aria-labelledby="h-findings">
+  <h2 id="h-findings">What the audits show</h2>
+  <div class="grid g3">
+    <div class="card"><h3>Accessible is not relied upon</h3><p class="muted small" style="margin:0">Device is less decodable from CLEF-Small than from ECGFounder (conditional AUROC 0.90 against 0.96), yet its head is more than twice as vulnerable (G 0.060 against 0.023). On a fixed encoder the probe score stays the same while the verdict moves with the head's training association.</p></div>
+    <div class="card"><h3>Transfer metrics cannot see it</h3><p class="muted small" style="margin:0">On NMT, removing the relied-upon subspace changes in-domain and cross-reference AUROC by less than 0.002, while G falls from about 0.2 to within 0.003 of zero in every encoder seed.</p></div>
+    <div class="card"><h3>Erasure needs verification</h3><p class="muted small" style="margin:0">Sources that record differently also record different patients, so a device direction can carry task signal. For CLEF-Small every linear remedy we tested, LEACE included, lowers G and costs 0.018 to 0.107 AUROC. The audit refuses them.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="h-figs">
+  <h2 id="h-figs">Figures from the paper</h2>
+  <p>Click a figure to enlarge it.</p>
+  <div class="grid g2 thumbs">
+    <figure>
+      <button class="fig" aria-label="Enlarge Figure 3"><img src="fig/fig3_accessibility_transfer.png" width="1800" height="649" loading="lazy" alt="Two scatter plots of out-of-distribution AUROC against Linear Provenance Information, for ERP/P300 and PTB-XL."></button>
+      <figcaption><b>Accessibility and transfer.</b> Each point is a training objective or a frozen foundation model on ERP/P300 (left) and PTB-XL (right). Horizontal bars are 95% intervals of LPI, vertical bars are ±1 SD of OOD AUROC. Neither score says whether a predictor uses provenance.</figcaption>
+    </figure>
+    <figure>
+      <button class="fig" aria-label="Enlarge Figure 9"><img src="fig/fig9_training_association.png" width="1600" height="880" loading="lazy" alt="Excess vulnerability G grows with the association in head training for CBraMod, LaBraM and BIOT, while LPI of each encoder is constant."></button>
+      <figcaption><b>Same embedding, different reliance.</b> G against the association under which the exposed head is trained, for three frozen EEG encoders on NMT. Only the head changes along a line. The embedding, and therefore LPI, stays the same.</figcaption>
+    </figure>
+    <figure class="wide">
+      <button class="fig mid" aria-label="Enlarge Figure 4"><img src="fig/fig4_removal_verify.png" width="1800" height="907" loading="lazy" alt="Excess vulnerability G before removal, after random removal and after targeted removal, for NMT encoder seeds and ECGFounder, and the utility change of each remedy against its margin."></button>
+      <figcaption><b>Targeted removal is specific, and Verify refuses it when it costs utility.</b> (a) NMT, per encoder seed. (b) ECGFounder. Targeted removal reduces G beyond every matched random control. (c) Utility change with 95% intervals; shading marks the declared margin. CLEF-Small falls outside it.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section aria-labelledby="h-data">
+  <details class="fold">
+    <summary>
+    <h2 id="h-data">Datasets</h2>
+    <p>All audits use public datasets. The paper's artifact does not redistribute them, so each card links to the official source.</p>
+      <span class="fold-hint"><span class="when-closed">Show 5 datasets</span><span class="when-open">Hide datasets</span></span>
+    </summary>
+  <div class="grid g3">
+    <div class="card ds"><span class="tag">EEG · paired views</span><h3>NMT Scalp EEG</h3><p>Normal against abnormal clinical EEG. Each record is re-referenced into three views, which gives a shortcut known by construction.</p><div class="row"><button class="linkbtn" data-pop="d-nmt">Details</button><a href="https://doi.org/10.3389/fnins.2021.755817">Source</a></div></div>
+    <div class="card ds"><span class="tag">ECG · devices and sites</span><h3>PTB-XL</h3><p>Twelve-lead clinical ECG with device and site metadata. The observational audits and the paired ECG audit use it.</p><div class="row"><button class="linkbtn" data-pop="d-ptb">Details</button><a href="https://physionet.org/content/ptb-xl/1.0.1/">Source</a></div></div>
+    <div class="card ds"><span class="tag">EEG · paradigms</span><h3>ERP / P300 (BNCI)</h3><p>Three P300 spelling paradigms used as domains: ALS P300, covert GeoSpell and overt P300.</p><div class="row"><button class="linkbtn" data-pop="d-erp">Details</button><a href="https://bnci-horizon-2020.eu/database/data-sets">Source</a></div></div>
+    <div class="card ds"><span class="tag">EEG · paired views</span><h3>HMC Sleep Staging</h3><p>Sleep EEG. The second paired EEG dataset: sleep against wake under three references of one channel.</p><div class="row"><button class="linkbtn" data-pop="d-hmc">Details</button><a href="https://doi.org/10.13026/t79q-fr32">Source</a></div></div>
+    <div class="card ds"><span class="tag">ECG · paired views</span><h3>Chapman–Shaoxing–Ningbo</h3><p>Twelve-lead ECG from two hospitals. The second paired ECG database, with sinus rhythm as the target.</p><div class="row"><button class="linkbtn" data-pop="d-chap">Details</button><a href="https://doi.org/10.13026/wgex-er52">Source</a></div></div>
+  </div>
+  </details>
+</section>
+
+<section aria-labelledby="h-models">
+  <details class="fold">
+    <summary>
+    <h2 id="h-models">Foundation models audited</h2>
+    <p>Every model is used frozen, from its public checkpoint. The audit only needs embeddings, so the same procedure applies to all of them.</p>
+      <span class="fold-hint"><span class="when-closed">Show 6 models</span><span class="when-open">Hide models</span></span>
+    </summary>
+  <div class="grid g3">
+    <div class="card ds"><span class="tag">EEG · ICLR 2025</span><h3>CBraMod</h3><p>Certified on NMT (G 0.257) and on HMC (G 0.035).</p><div class="row"><button class="linkbtn" data-pop="m-cbramod">Details</button><a href="https://openreview.net/forum?id=NPNUHgHF2w">Paper</a><a href="https://github.com/wjq-learning/CBraMod">Code</a></div></div>
+    <div class="card ds"><span class="tag">EEG · NeurIPS 2023</span><h3>BIOT</h3><p>Certified on NMT (G 0.135) and on HMC (G 0.013).</p><div class="row"><button class="linkbtn" data-pop="m-biot">Details</button><a href="https://proceedings.neurips.cc/paper_files/paper/2023/hash/f6b30f3e2dd9cb53bbf2024402d02295-Abstract-Conference.html">Paper</a><a href="https://github.com/ycq091044/BIOT">Code</a></div></div>
+    <div class="card ds"><span class="tag">EEG · ICLR 2024</span><h3>LaBraM</h3><p>Certified on NMT (G 0.202). On HMC the remedy is refused on utility.</p><div class="row"><button class="linkbtn" data-pop="m-labram">Details</button><a href="https://openreview.net/forum?id=QzTpTRVtrP">Paper</a><a href="https://github.com/935963004/LaBraM">Code</a></div></div>
+    <div class="card ds"><span class="tag">ECG · NEJM AI 2025</span><h3>ECGFounder</h3><p>Certified on PTB-XL devices (G 0.023 to 0.002). No reliance on a weak device pair.</p><div class="row"><button class="linkbtn" data-pop="m-ecgfounder">Details</button><a href="https://doi.org/10.1056/AIoa2401033">Paper</a><a href="https://huggingface.co/PKUDigitalHealth/ECGFounder">Code</a></div></div>
+    <div class="card ds"><span class="tag">ECG · arXiv 2025</span><h3>CLEF-Small</h3><p>Reliance on PTB-XL devices (G 0.060). The remedy is refused: it costs 0.039 AUROC.</p><div class="row"><button class="linkbtn" data-pop="m-clef">Details</button><a href="https://arxiv.org/abs/2512.02180">Paper</a></div></div>
+    <div class="card ds"><span class="tag">ECG · ICML 2024</span><h3>MERL</h3><p>Certified on paired ECG views of PTB-XL (G 0.041) and Chapman (G 0.032).</p><div class="row"><button class="linkbtn" data-pop="m-merl">Details</button><a href="https://proceedings.mlr.press/v235/liu24bg.html">Paper</a><a href="https://github.com/cheliu-computation/MERL-ICML2024">Code</a></div></div>
+  </div>
+  </details>
+</section>
+
+<section aria-labelledby="h-lib">
+  <h2 id="h-lib">Audit your own encoder</h2>
+  <p>The audit is released as a standalone Python library. It works on embeddings, so any frozen model can be audited without retraining: EEG, ECG, or another domain where the scanner, site or batch indexes how an observation was produced.</p>
+  <div class="codebox" style="margin-bottom:12px"><button class="copy" data-copy="pip install physiotrace">Copy</button><pre>pip install physiotrace</pre></div>
+  <div class="codebox" style="margin-bottom:12px"><button class="copy" data-copy-from="quick">Copy</button><pre id="quick">import physiotrace as pt
+
+train = pt.Split(embeddings, y, u, clusters=patient_id)   # u: e.g. device A / device B
+test = pt.Split(test_embeddings, test_y, test_u, clusters=test_patient_id)
+
+report = pt.audit_observational(train, test, epsilon=0.01, delta=0.01)
+print(report)
+report.verdict        # REMEDY_CERTIFIED / REMEDY_NOT_CERTIFIED / NO_RELIANCE</pre></div>
+  <pre aria-label="Example output">PhysioTRACE audit (observational)
+  verdict: reliance, remedy certified
+  Recover   conditional_accessibility_auroc = 0.9946
+  Stress    G = 0.1384 [0.1228, 0.1539]  (epsilon = 0.01; 95% interval)
+  Intervene G after rank-1 removal = -0.0000 [-0.0013, 0.0012]  (100% reduction)
+  Verify    specific: yes (beats 100/100 random controls)
+            safe: yes (control-head AUROC, independent regime change -0.0000 [-0.0004, 0.0003], delta = 0.01)</pre>
+  <p class="note">Output of the library's synthetic quickstart example. <code>audit_paired</code> covers records observed under several views, and <code>audit_observational_crossfit</code> the cross-fitted design of the PTB-XL audits. The <a href="https://github.com/AyanaMussabayeva/physiotrace/blob/main/docs/tutorial.ipynb">tutorial</a> walks through bringing your own embeddings and reading the report.</p>
+</section>
+
+<section aria-labelledby="h-cite">
+  <h2 id="h-cite">Cite</h2>
+  <div class="codebox"><button class="copy" data-copy-from="bib">Copy</button><pre id="bib">@inproceedings{physiotrace2027,
+  title     = {PhysioTRACE: Provenance-Aware Stress Tests for Physiological Foundation Models},
+  author    = {Mussabayeva, Ayana and Aimoldin, Anuar and Oullier, Olivier and Liu, Xue and Zhang, Kun},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2027},
+  url       = {https://arxiv.org/abs/2609.34466}
+}</pre></div>
+</section>
+
+<dialog id="pop" aria-labelledby="pop-title"><button class="pop-close" aria-label="Close">×</button><div class="pop-body"></div></dialog>
+
+<template id="t-prov"><h3>Acquisition provenance</h3><p>How a signal was recorded: device, site, reference, montage, filtering, sampling rate. It shapes the waveform, and it is linked to the diagnosis only through who gets recorded where.</p></template>
+<template id="t-exp"><h3>Exposed head</h3><p>A linear task head fitted on the frozen embeddings where provenance and the target are associated, as they are in collected data. It is the predictor under audit.</p></template>
+<template id="t-ctl"><h3>Control head</h3><p>The same kind of head fitted on the same embeddings, with weights that make provenance independent of the target. It shows how a predictor behaves when it had no association to exploit.</p></template>
+<template id="t-g"><h3>Excess vulnerability G</h3><p>G = D(exposed) − D(control), where D is the AUROC a head loses between the aligned and the reversed regime. It is the part of the loss that the association in the head's training data added.</p><p>Reliance is detected when G is at least ε = 0.01 and its 95% lower bound is above zero.</p></template>
+<template id="t-lpi"><h3>Linear Provenance Information (LPI)</h3><p>The bits per recording unit that a calibrated linear probe gains over a frequency-only baseline when it predicts provenance from the embedding. Intervals resample whole subjects or patients.</p><p>LPI measures what is accessible. It never yields a verdict.</p></template>
+<template id="t-rand"><h3>Matched random controls</h3><p>Random subspaces with the same rank and the same removed energy as the targeted one. A removal is specific only if it lowers G more than every one of them.</p></template>
+<template id="t-delta"><h3>Utility margin δ</h3><p>The largest loss of ordinary utility the auditor accepts, declared before evaluation: 0.02 AUROC for the EEG audits and 0.01 for ECG. A removal is safe when the 95% lower bound of the utility change stays above −δ.</p></template>
+
+<template id="d-nmt"><h3>NMT Scalp EEG</h3><dl><dt>Task</dt><dd>Normal against abnormal clinical EEG</dd><dt>Provenance</dt><dd>EEG reference: average, Cz, linked ears</dd><dt>License</dt><dd>CC BY-SA 4.0</dd></dl><p>Every record is re-referenced in software, so physiology and diagnosis are fixed while only the reference varies. The exposed head is trained where one reference co-occurs with the abnormal class. The audit detects this reliance and certifies a rank-two removal for ten EEGNetSmall encoders and for frozen CBraMod, BIOT and LaBraM.</p><p><a href="https://doi.org/10.3389/fnins.2021.755817">Khan et al., 2022</a></p></template>
+<template id="d-ptb"><h3>PTB-XL</h3><dl><dt>Task</dt><dd>Normal ECG against all other records</dd><dt>Provenance</dt><dd>Recording device, site</dd><dt>License</dt><dd>CC BY 4.0 (PhysioNet, version 1.0.1)</dd></dl><p>The observational audit uses 8,888 ECGs from the two most frequent devices at one site, with five patient-disjoint folds. It returns all three verdicts: a certified remedy for ECGFounder, a refused remedy for CLEF-Small, and no reliance on a weakly associated device pair.</p><p>In the paired design, the same ECG is presented under three acquisition views. G is 0.071 for ECGFounder and 0.041 for MERL, and a certified rank-two removal leaves less than 0.001.</p><p><a href="https://physionet.org/content/ptb-xl/1.0.1/">PTB-XL on PhysioNet</a></p></template>
+<template id="d-erp"><h3>ERP / P300 (BNCI Horizon 2020)</h3><dl><dt>Task</dt><dd>P300 ERP classification</dd><dt>Provenance</dt><dd>Paradigm: ALS P300, covert GeoSpell, overt P300</dd><dt>License</dt><dd>CC BY-NC-ND 4.0</dd></dl><p>Datasets 008-2014 and 009-2014 serve as three domains in the transfer screen. The paper compares provenance accessibility with out-of-distribution transfer for five training objectives and frozen LaBraM, BIOT and CBraMod.</p><p><a href="https://bnci-horizon-2020.eu/database/data-sets">BNCI Horizon 2020 data sets</a></p></template>
+<template id="d-hmc"><h3>HMC Sleep Staging Database</h3><dl><dt>Task</dt><dd>Sleep against wake in the full audit, five-class staging in the screen</dd><dt>Provenance</dt><dd>EEG reference: three views of C4 in the full audit, four in the screen</dd><dt>License</dt><dd>CC BY 4.0 (PhysioNet, version 1.1)</dd></dl><p>The second paired EEG dataset. The audit detects reliance in all three frozen EEG models. It certifies the remedy for CBraMod and BIOT and refuses it for LaBraM on utility.</p><p><a href="https://doi.org/10.13026/t79q-fr32">HMC on PhysioNet</a></p></template>
+<template id="d-chap"><h3>Chapman–Shaoxing–Ningbo</h3><dl><dt>Task</dt><dd>Whether the ECG is coded as sinus rhythm</dd><dt>Provenance</dt><dd>Three acquisition views of the same ECG</dd><dt>Size</dt><dd>45,152 twelve-lead ECGs, 1,999 test patients</dd></dl><p>The second paired ECG database. The view is about as decodable from ECGFounder as from MERL (probe accuracy 87.5% and 84.6%), but G is 0.003 and 0.032. Only MERL exceeds the reliance threshold, and its remedy is certified.</p><p><a href="https://doi.org/10.13026/wgex-er52">Database on PhysioNet</a></p></template>
+<template id="m-cbramod"><h3>CBraMod</h3><dl><dt>NMT, paired references</dt><dd>LPI 1.27 bits. G 0.257, after removal −0.010. Remedy certified.</dd><dt>HMC, paired references</dt><dd>G 0.035, after removal 0.007. Remedy certified.</dd><dt>ERP/P300</dt><dd>Accessibility and transfer screen.</dd></dl><p>Wang et al., ICLR 2025. <a href="https://openreview.net/forum?id=NPNUHgHF2w">Paper</a> · <a href="https://github.com/wjq-learning/CBraMod">Code and checkpoint</a></p></template>
+<template id="m-biot"><h3>BIOT</h3><dl><dt>NMT, paired references</dt><dd>LPI 0.69 bits. G 0.135, after removal 0.004. Remedy certified.</dd><dt>HMC, paired references</dt><dd>G 0.013, after removal 0.005. Remedy certified.</dd><dt>ERP/P300</dt><dd>Accessibility and transfer screen.</dd></dl><p>Yang et al., NeurIPS 2023. <a href="https://proceedings.neurips.cc/paper_files/paper/2023/hash/f6b30f3e2dd9cb53bbf2024402d02295-Abstract-Conference.html">Paper</a> · <a href="https://github.com/ycq091044/BIOT">Code and checkpoint</a></p></template>
+<template id="m-labram"><h3>LaBraM</h3><dl><dt>NMT, paired references</dt><dd>LPI 1.37 bits. G 0.202, after removal 0.003. Remedy certified.</dd><dt>HMC, paired references</dt><dd>G 0.015, after removal 0.004. The utility change is −0.018 with a lower bound of −0.028 against a margin of 0.02. Remedy not certified.</dd><dt>ERP/P300</dt><dd>Accessibility and transfer screen.</dd></dl><p>Jiang et al., ICLR 2024. <a href="https://openreview.net/forum?id=QzTpTRVtrP">Paper</a> · <a href="https://github.com/935963004/LaBraM">Code and checkpoint</a></p></template>
+<template id="m-ecgfounder"><h3>ECGFounder</h3><dl><dt>PTB-XL, two devices</dt><dd>Conditional device AUROC 0.96. G 0.023, after rank-one removal 0.002. Remedy certified.</dd><dt>PTB-XL, weak device pair</dt><dd>G 0.00007. No reliance.</dd><dt>PTB-XL, paired views</dt><dd>G 0.071, after removal 0.0004. Remedy certified.</dd><dt>Chapman, paired views</dt><dd>G 0.003. No reliance.</dd></dl><p>Li et al., NEJM AI 2025. <a href="https://doi.org/10.1056/AIoa2401033">Paper</a> · <a href="https://huggingface.co/PKUDigitalHealth/ECGFounder">Code and checkpoint</a></p></template>
+<template id="m-clef"><h3>CLEF-Small</h3><dl><dt>Encoder</dt><dd>Contrastive single-lead ECG encoder pretrained on MIMIC-IV-ECG. The audit uses lead II and the public checkpoint.</dd><dt>PTB-XL, two devices</dt><dd>Conditional device AUROC 0.90. G 0.060, after rank-one removal 0.022. The removal costs 0.039 AUROC against a margin of 0.01. Remedy not certified.</dd></dl><p>Shu et al., 2025. <a href="https://arxiv.org/abs/2512.02180">Paper</a></p></template>
+<template id="m-merl"><h3>MERL</h3><dl><dt>PTB-XL, sites</dt><dd>Accessibility and transfer screen. LPI 0.34 bits.</dd><dt>PTB-XL, paired views</dt><dd>G 0.041, after removal 0.0006. Remedy certified.</dd><dt>Chapman, paired views</dt><dd>G 0.032, after removal 0.0004. Remedy certified.</dd></dl><p>Liu et al., ICML 2024. <a href="https://proceedings.mlr.press/v235/liu24bg.html">Paper</a> · <a href="https://github.com/cheliu-computation/MERL-ICML2024">Code and checkpoint</a></p></template>
+
+<footer>PhysioTRACE: Physiological Transfer Robustness and Acquisition Consistency Evaluation. Numbers on this page are taken from the paper's tables.</footer>
+</main>
+
+<script>
+const NS = 'http://www.w3.org/2000/svg';
+const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+const $ = s => document.querySelector(s);
+const f3 = v => v.toFixed(3);
+const signed = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(3);
+
+/* ---------- popups: figures open enlarged, [data-pop] opens the template with that id ---------- */
+const pop = $('#pop'), popBody = pop.querySelector('.pop-body');
+document.addEventListener('click', e => {
+  const fig = e.target.closest('.fig'), trig = e.target.closest('[data-pop]');
+  if (!fig && !trig) return;
+  popBody.textContent = '';
+  if (fig) { popBody.append(fig.querySelector('img').cloneNode(), fig.nextElementSibling.cloneNode(true)); popBody.lastChild.removeAttribute('class'); }
+  else popBody.append(document.getElementById(trig.dataset.pop).content.cloneNode(true));
+  const title = popBody.querySelector('h3'); if (title) title.id = 'pop-title';
+  pop.classList.toggle('wide', !!fig);
+  pop.showModal();
+});
+document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.term')) { e.preventDefault(); e.target.click(); } });
+pop.addEventListener('click', e => { if (e.target === pop || e.target.closest('.pop-close')) pop.close(); });  // backdrop or the close button
+
+/* ---------- copy buttons ---------- */
+document.querySelectorAll('[data-copy],[data-copy-from]').forEach(b => b.addEventListener('click', async () => {
+  const text = b.dataset.copy || document.getElementById(b.dataset.copyFrom).textContent;
+  try { await navigator.clipboard.writeText(text); } catch (e) { return; }
+  const label = b.querySelector('span') || b, old = label.textContent;
+  label.textContent = 'Copied'; setTimeout(() => label.textContent = old, 1200);
+}));
+
+/* ---------- EEG fragment: one NMT record, three references ---------- */
+const FRAG = {"AVG":{"FP1":[0.3,0.2,0.2,0.0,-0.2,-0.2,-0.2,-0.0,0.1,0.2,0.1,-0.0,-0.0,0.1,0.2,0.2,0.1,-0.1,-0.4,-0.7,-0.9,-0.9,-0.7,-0.4,-0.2,0.0,0.2,0.3,0.2,0.1,0.1,0.2,0.2,0.1,-0.0,-0.2,-0.2,-0.2,-0.1,0.1,0.2,0.4,0.5,0.5,0.5,0.4,0.2,0.1,0.0,-0.0,0.0,0.1,0.3,0.5,0.5,0.5,0.4,0.4,0.4,0.3,0.2,0.2,0.1,0.1,-0.0,-0.1,-0.1,-0.3,-0.4,-0.5,-0.5,-0.5,-0.6,-0.7,-0.7,-0.8,-1.0,-1.0,-0.8,-0.6,-0.3,-0.1,0.1,0.3,0.3,0.2,0.1,-0.0,-0.1,-0.1,-0.1,-0.1,-0.2,-0.3,-0.2,-0.0,0.1,0.2,0.3,0.4,0.4,0.3,0.2,0.1,0.0,-0.1,-0.1,-0.0,0.1,0.2,0.3,0.4,0.4,0.4,0.4,0.4,0.3,0.2,0.2,0.2,0.2,0.2,0.2,0.1,-0.0,-0.1,-0.0,0.1,0.1,0.0,-0.0,0.0,0.1,0.0,-0.1,-0.2,-0.2,-0.3,-0.3,-0.1,-0.0,-0.0,-0.0,-0.1,-0.1,-0.2,-0.3,-0.2,-0.1,-0.1,-0.1,-0.1,-0.2,-0.2,-0.3,-0.4,-0.5,-0.4,-0.3,-0.0,0.2,0.4,0.5,0.6,0.8,0.8,0.8,0.7,0.6,0.5,0.2,-0.0,-0.2,-0.3,-0.5,-0.5,-0.6,-0.6,-0.6,-0.6,-0.6,-0.5,-0.4,-0.3,-0.2,-0.1,-0.1,0.0,0.1,0.1,0.1,0.3,0.3,0.3,0.4,0.4,0.4,0.4,0.4,0.3],"C3":[-0.0,0.0,0.1,0.1,0.2,0.1,0.0,-0.1,-0.2,-0.3,-0.3,-0.1,-0.1,-0.2,-0.4,-0.4,-0.3,-0.2,-0.0,0.1,0.2,0.2,-0.1,-0.3,-0.5,-0.5,-0.5,-0.4,-0.3,-0.3,-0.3,-0.2,-0.1,0.0,0.1,0.1,0.2,0.2,0.2,0.1,-0.0,-0.1,-0.1,-0.1,-0.1,-0.1,0.1,0.2,0.2,0.2,0.2,0.1,-0.1,-0.2,-0.3,-0.2,0.0,0.2,0.3,0.3,0.3,0.2,0.2,0.2,0.1,0.1,0.1,0.0,-0.2,-0.4,-0.4,-0.4,-0.3,-0.2,-0.1,0.1,0.3,0.3,0.1,-0.2,-0.4,-0.6,-0.6,-0.6,-0.5,-0.3,-0.1,-0.1,-0.1,0.0,0.3,0.4,0.4,0.3,0.3,0.3,0.2,-0.0,-0.2,-0.2,-0.1,-0.0,0.0,0.2,0.5,0.5,0.5,0.4,0.3,0.2,-0.1,-0.3,-0.4,-0.2,-0.0,0.0,0.1,0.2,0.2,0.2,0.2,0.1,0.1,-0.1,-0.1,-0.1,-0.2,-0.2,-0.1,-0.1,-0.2,-0.2,-0.2,-0.1,-0.0,0.1,0.2,0.2,0.2,0.1,0.0,-0.0,0.0,0.1,0.1,0.0,-0.0,0.0,0.1,0.1,0.1,0.1,0.2,0.3,0.3,0.4,0.5,0.5,0.4,0.3,0.0,-0.3,-0.5,-0.6,-0.7,-0.8,-0.6,-0.5,-0.3,-0.2,-0.1,0.0,-0.0,-0.0,-0.0,-0.0,-0.1,-0.1,-0.1,-0.1,-0.2,-0.2,-0.2,-0.2,-0.1,-0.0,0.0,0.1,0.2,0.1,0.0,-0.0,-0.1,-0.1,-0.1,-0.0,0.1,0.3,0.4,0.5],"T5":[0.1,0.1,0.0,-0.1,-0.2,-0.3,-0.4,-0.4,-0.3,-0.2,0.1,0.3,0.4,0.3,0.2,0.1,0.1,0.1,0.1,0.2,0.2,0.2,0.2,0.2,0.3,0.4,0.4,0.5,0.5,0.3,0.2,0.1,-0.0,-0.1,-0.2,-0.3,-0.3,-0.2,-0.1,0.1,0.3,0.4,0.5,0.4,0.2,0.1,0.1,0.2,0.2,0.3,0.3,0.4,0.4,0.5,0.6,0.6,0.7,0.7,0.6,0.5,0.5,0.5,0.5,0.4,0.3,0.1,-0.2,-0.9,-1.9,-2.7,-2.9,-2.9,-2.8,-2.6,-2.4,-2.3,-2.0,-1.8,-1.5,-1.1,-0.7,-0.3,0.0,0.2,0.4,0.5,0.6,0.6,0.5,0.6,0.6,0.5,0.4,0.5,0.5,0.7,0.9,1.0,1.1,1.0,0.9,0.9,0.7,0.5,0.3,0.3,0.1,0.0,-0.0,0.1,0.2,0.4,0.7,0.9,0.9,0.7,0.6,0.4,0.2,0.0,-0.0,-0.1,-0.1,-0.1,0.0,0.1,0.2,0.3,0.2,0.1,0.1,0.0,0.0,0.1,0.1,0.1,-0.0,-0.0,-0.1,-0.3,-0.2,-0.1,0.1,0.4,0.5,0.5,0.6,0.5,0.3,-0.1,-0.3,-0.5,-0.6,-0.6,-0.6,-0.5,-0.5,-0.5,-0.6,-0.6,-0.6,-0.5,-0.3,-0.1,0.1,0.2,0.2,0.2,0.0,-0.2,-0.3,-0.3,-0.4,-0.4,-0.4,-0.4,-0.3,-0.1,0.2,0.5,0.7,0.8,0.9,0.8,0.6,0.5,0.4,0.3,0.1,0.0,0.0,0.1,0.3,0.3,0.3,0.2,0.1,-0.1,-0.3,-0.6],"O1":[-0.0,-0.1,-0.3,-0.3,-0.2,-0.0,0.1,0.1,0.1,-0.0,-0.1,-0.2,-0.3,-0.3,-0.4,-0.4,-0.3,-0.2,-0.1,0.1,0.3,0.6,0.7,0.7,0.5,0.3,0.2,0.2,0.0,-0.1,0.0,0.2,0.4,0.6,0.6,0.7,0.7,0.7,0.5,0.3,0.1,-0.2,-0.4,-0.6,-0.6,-0.5,-0.3,-0.0,0.1,0.1,0.0,-0.0,-0.1,-0.1,-0.1,-0.0,-0.0,-0.1,-0.1,-0.1,-0.1,-0.0,0.0,0.1,0.2,0.2,0.1,-0.2,-0.6,-0.8,-0.9,-0.8,-0.5,-0.2,0.0,0.2,0.3,0.3,0.2,-0.0,-0.2,-0.3,-0.5,-0.5,-0.5,-0.4,-0.3,-0.2,-0.2,-0.1,0.0,0.2,0.3,0.3,0.3,0.2,0.1,-0.1,-0.2,-0.3,-0.3,-0.3,-0.1,0.2,0.4,0.5,0.4,0.2,0.1,-0.1,-0.2,-0.2,-0.2,-0.0,0.1,0.3,0.4,0.3,0.3,0.2,0.0,-0.1,-0.2,-0.2,-0.1,0.0,0.1,0.2,0.3,0.4,0.5,0.6,0.5,0.4,0.3,0.1,-0.1,-0.2,-0.2,-0.3,-0.3,-0.2,-0.0,0.2,0.2,0.1,0.1,0.1,0.1,0.1,0.2,0.3,0.3,0.4,0.4,0.5,0.4,0.1,-0.1,-0.2,-0.1,-0.1,-0.2,-0.3,-0.5,-0.6,-0.6,-0.6,-0.5,-0.3,-0.2,-0.1,-0.1,-0.0,0.1,0.2,0.4,0.5,0.6,0.6,0.4,0.2,-0.0,-0.3,-0.5,-0.6,-0.6,-0.6,-0.5,-0.5,-0.4,-0.3,-0.2,-0.2,-0.2,-0.3,-0.3,-0.3,-0.3,-0.2]},"CZREF":{"FP1":[1.4,0.9,0.2,-0.4,-0.8,-0.9,-0.7,-0.2,0.3,0.6,0.6,0.5,0.5,0.6,0.9,0.9,0.6,-0.0,-1.0,-1.8,-2.3,-2.2,-1.3,-0.2,0.7,1.1,1.3,1.3,0.9,0.4,0.2,0.1,-0.0,-0.3,-0.7,-1.0,-1.1,-0.9,-0.5,0.1,0.8,1.4,1.6,1.3,0.8,0.2,-0.1,-0.1,0.1,0.2,0.3,0.7,1.1,1.5,1.8,1.8,1.6,1.3,0.9,0.7,0.5,0.3,0.3,0.1,-0.0,-0.1,-0.4,-1.0,-1.6,-2.0,-2.0,-2.1,-2.3,-2.4,-2.5,-2.7,-2.9,-2.8,-2.4,-1.6,-0.6,0.2,0.7,1.0,0.9,0.7,0.3,-0.0,-0.2,-0.3,-0.5,-0.9,-1.2,-1.3,-0.9,-0.2,0.5,1.1,1.5,1.7,1.6,1.3,1.0,0.7,0.3,0.0,-0.1,-0.2,-0.1,0.2,0.6,1.1,1.4,1.6,1.7,1.5,1.1,0.8,0.5,0.2,-0.1,-0.5,-0.8,-1.0,-1.0,-0.7,-0.2,0.2,0.3,0.2,0.2,0.4,0.6,0.6,0.3,-0.1,-0.5,-0.7,-0.6,-0.2,0.3,0.6,0.8,0.9,0.9,0.7,0.5,0.4,0.2,-0.1,-0.3,-0.5,-0.6,-0.7,-0.8,-1.0,-1.3,-1.5,-1.6,-1.4,-0.7,-0.1,0.4,0.8,1.2,1.4,1.5,1.4,1.1,0.6,0.1,-0.4,-0.8,-1.0,-1.0,-0.9,-0.7,-0.5,-0.3,-0.0,0.1,0.3,0.4,0.4,0.4,0.4,0.4,0.4,0.4,0.4,0.6,1.0,1.2,1.1,0.9,0.6,0.2,-0.3,-0.9,-1.4],"C3":[1.0,0.7,0.1,-0.4,-0.5,-0.6,-0.5,-0.3,0.0,0.2,0.2,0.4,0.4,0.3,0.3,0.3,0.2,-0.1,-0.6,-1.0,-1.2,-1.0,-0.7,-0.1,0.4,0.6,0.6,0.6,0.4,0.0,-0.3,-0.3,-0.3,-0.4,-0.6,-0.7,-0.6,-0.4,-0.2,0.2,0.5,0.9,1.0,0.7,0.2,-0.2,-0.2,0.1,0.3,0.4,0.5,0.6,0.7,0.8,1.0,1.2,1.3,1.1,0.8,0.6,0.5,0.4,0.3,0.3,0.1,0.0,-0.2,-0.7,-1.4,-1.8,-1.9,-2.0,-2.0,-1.9,-1.8,-1.7,-1.6,-1.5,-1.5,-1.1,-0.7,-0.3,-0.0,0.1,0.1,0.1,0.1,-0.1,-0.3,-0.2,-0.1,-0.3,-0.6,-0.6,-0.4,0.1,0.6,0.8,0.9,1.0,1.1,1.0,0.9,0.8,0.8,0.7,0.5,0.2,0.1,0.1,0.3,0.3,0.6,1.0,1.3,1.1,1.0,0.8,0.5,0.2,-0.2,-0.5,-0.9,-1.1,-1.1,-0.8,-0.4,-0.0,0.1,0.1,0.1,0.2,0.4,0.5,0.4,0.1,-0.1,-0.2,-0.1,0.0,0.3,0.6,0.9,1.1,1.1,0.9,0.8,0.7,0.4,0.1,-0.1,-0.2,-0.2,-0.2,-0.2,-0.2,-0.3,-0.6,-1.0,-1.1,-0.9,-0.8,-0.6,-0.5,-0.3,-0.2,0.1,0.2,0.1,-0.1,-0.2,-0.4,-0.6,-0.7,-0.6,-0.4,-0.3,-0.1,0.2,0.4,0.5,0.6,0.6,0.5,0.5,0.5,0.5,0.5,0.5,0.4,0.5,0.7,0.8,0.7,0.4,0.1,-0.2,-0.4,-0.8,-1.2],"T5":[1.2,0.8,0.0,-0.6,-0.9,-1.0,-1.0,-0.6,-0.1,0.3,0.6,0.9,1.0,0.9,0.8,0.8,0.6,0.2,-0.4,-1.0,-1.2,-1.0,-0.4,0.5,1.2,1.5,1.5,1.5,1.1,0.7,0.3,0.0,-0.2,-0.5,-0.9,-1.1,-1.1,-0.8,-0.4,0.2,0.9,1.4,1.5,1.2,0.5,-0.0,-0.1,0.0,0.3,0.5,0.7,0.9,1.2,1.6,1.9,2.0,1.9,1.6,1.1,0.8,0.7,0.7,0.6,0.5,0.3,0.0,-0.5,-1.7,-3.1,-4.1,-4.4,-4.5,-4.5,-4.3,-4.2,-4.1,-3.9,-3.6,-3.0,-2.1,-1.0,0.0,0.7,0.9,1.0,1.0,0.9,0.6,0.4,0.3,0.1,-0.3,-0.6,-0.5,-0.2,0.5,1.3,1.9,2.2,2.2,2.1,1.9,1.5,1.1,0.7,0.4,0.1,-0.2,-0.2,0.1,0.5,1.0,1.6,2.1,2.1,1.9,1.5,1.0,0.5,0.0,-0.4,-0.8,-1.1,-1.1,-1.0,-0.6,-0.0,0.4,0.5,0.4,0.3,0.4,0.6,0.7,0.6,0.1,-0.3,-0.4,-0.4,-0.3,0.1,0.6,1.0,1.4,1.5,1.4,1.4,1.2,0.6,-0.0,-0.5,-0.9,-1.1,-1.1,-1.1,-1.1,-1.3,-1.6,-1.9,-2.0,-1.6,-1.0,-0.4,0.1,0.5,0.8,0.9,0.8,0.4,-0.0,-0.4,-0.7,-1.0,-1.1,-0.9,-0.7,-0.5,-0.1,0.5,1.1,1.4,1.6,1.7,1.5,1.2,1.0,0.9,0.7,0.4,0.3,0.5,0.8,1.1,1.1,0.8,0.4,-0.1,-0.8,-1.6,-2.4],"O1":[1.1,0.5,-0.2,-0.8,-0.9,-0.7,-0.4,-0.0,0.3,0.4,0.4,0.3,0.3,0.2,0.2,0.2,0.2,-0.1,-0.7,-1.1,-1.1,-0.6,0.1,0.9,1.4,1.4,1.3,1.1,0.7,0.3,0.1,0.1,0.2,0.2,-0.0,-0.2,-0.1,0.0,0.1,0.3,0.7,0.8,0.6,0.2,-0.3,-0.6,-0.6,-0.2,0.2,0.3,0.4,0.5,0.7,0.9,1.2,1.3,1.2,0.9,0.5,0.2,0.2,0.2,0.2,0.2,0.3,0.1,-0.2,-1.0,-1.8,-2.2,-2.4,-2.4,-2.2,-1.9,-1.8,-1.7,-1.6,-1.5,-1.4,-1.0,-0.4,-0.0,0.1,0.2,0.1,0.0,-0.0,-0.2,-0.4,-0.4,-0.4,-0.6,-0.7,-0.7,-0.5,-0.0,0.5,0.8,0.9,0.9,0.8,0.7,0.7,0.8,0.8,0.6,0.4,0.1,-0.1,-0.1,0.1,0.4,0.8,1.2,1.4,1.4,1.2,0.9,0.5,0.1,-0.3,-0.8,-1.1,-1.2,-1.1,-0.6,-0.1,0.3,0.5,0.6,0.8,0.9,1.1,1.0,0.7,0.1,-0.4,-0.6,-0.5,-0.3,0.1,0.5,0.9,1.2,1.2,1.0,0.9,0.8,0.5,0.2,0.0,-0.1,-0.1,-0.1,-0.1,-0.1,-0.4,-0.9,-1.4,-1.5,-1.1,-0.6,-0.2,-0.1,-0.1,-0.0,0.1,0.0,-0.1,-0.2,-0.3,-0.5,-0.7,-0.7,-0.5,-0.2,0.2,0.6,0.9,1.1,1.1,1.0,0.8,0.4,0.1,-0.1,-0.1,-0.1,-0.2,-0.2,0.0,0.4,0.6,0.6,0.3,-0.1,-0.5,-1.0,-1.5,-2.0]},"LE":{"FP1":[-0.1,-0.1,-0.1,-0.1,-0.0,0.1,0.3,0.4,0.4,0.3,0.1,-0.1,-0.2,-0.1,0.1,0.1,0.1,-0.0,-0.3,-0.5,-0.7,-0.7,-0.5,-0.2,-0.1,-0.1,0.0,0.0,-0.1,-0.2,-0.0,0.2,0.4,0.5,0.5,0.4,0.3,0.1,0.1,0.1,0.0,0.0,0.1,0.1,0.2,0.2,0.1,0.1,0.1,0.1,0.1,0.2,0.3,0.3,0.2,0.2,0.2,0.2,0.3,0.3,0.3,0.2,0.2,0.2,0.2,0.1,0.0,-0.2,-0.6,-0.8,-0.9,-0.9,-0.8,-0.8,-0.7,-0.5,-0.5,-0.4,-0.3,-0.2,-0.1,-0.1,-0.1,-0.0,-0.1,-0.2,-0.2,-0.2,-0.1,0.1,0.2,0.3,0.4,0.3,0.3,0.2,0.1,0.0,0.0,0.1,0.1,-0.1,-0.2,-0.1,-0.1,-0.1,0.1,0.3,0.4,0.5,0.5,0.3,0.1,-0.0,-0.1,-0.2,-0.2,-0.1,0.1,0.2,0.3,0.4,0.4,0.3,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,-0.1,-0.3,-0.3,-0.3,-0.3,-0.2,0.0,0.1,-0.0,-0.2,-0.3,-0.5,-0.7,-0.7,-0.5,-0.2,0.1,0.2,0.3,0.4,0.3,0.2,0.1,0.1,0.2,0.4,0.7,0.9,0.9,0.8,0.6,0.4,0.2,0.1,0.1,0.2,0.2,0.1,-0.1,-0.2,-0.3,-0.4,-0.3,-0.3,-0.4,-0.6,-0.8,-0.9,-1.0,-1.1,-1.1,-0.9,-0.7,-0.6,-0.3,-0.1,0.0,0.1,0.2,0.2,0.2,0.2,0.2,0.3,0.5,0.6,0.8],"C3":[-0.4,-0.3,-0.2,0.0,0.3,0.4,0.4,0.3,0.1,-0.1,-0.2,-0.2,-0.3,-0.4,-0.6,-0.5,-0.3,-0.2,0.1,0.3,0.5,0.4,0.2,-0.1,-0.4,-0.6,-0.7,-0.6,-0.6,-0.6,-0.5,-0.2,0.1,0.4,0.6,0.7,0.7,0.6,0.4,0.1,-0.2,-0.5,-0.5,-0.5,-0.4,-0.2,0.0,0.2,0.3,0.3,0.3,0.1,-0.1,-0.4,-0.5,-0.5,-0.2,0.1,0.2,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.0,-0.4,-0.7,-0.8,-0.7,-0.5,-0.3,0.0,0.4,0.8,0.9,0.6,0.3,-0.2,-0.6,-0.8,-0.9,-0.9,-0.7,-0.4,-0.2,-0.1,0.2,0.6,0.9,1.0,0.9,0.8,0.6,0.2,-0.2,-0.6,-0.6,-0.4,-0.4,-0.3,-0.0,0.3,0.5,0.6,0.7,0.7,0.5,0.1,-0.4,-0.7,-0.6,-0.5,-0.5,-0.4,-0.2,0.0,0.2,0.3,0.3,0.3,0.1,0.0,-0.0,-0.1,-0.2,-0.1,-0.0,-0.0,-0.1,-0.2,-0.2,-0.2,-0.1,0.1,0.2,0.2,0.2,0.1,-0.0,-0.1,-0.2,-0.3,-0.4,-0.4,-0.2,0.0,0.3,0.4,0.6,0.8,0.8,0.8,0.9,1.1,1.1,1.1,1.0,0.8,0.3,-0.3,-0.7,-1.1,-1.4,-1.3,-1.1,-0.8,-0.5,-0.2,-0.1,0.0,0.0,0.1,0.1,0.1,0.1,-0.1,-0.3,-0.5,-0.7,-0.9,-1.0,-0.8,-0.7,-0.5,-0.2,0.0,0.1,-0.0,-0.1,-0.2,-0.3,-0.3,-0.2,-0.0,0.3,0.7,1.0],"T5":[-0.3,-0.2,-0.3,-0.2,-0.1,-0.0,-0.0,-0.0,-0.0,0.0,0.1,0.2,0.3,0.1,0.0,0.0,0.1,0.2,0.2,0.3,0.4,0.4,0.5,0.5,0.4,0.3,0.2,0.2,0.1,0.1,0.1,0.2,0.2,0.3,0.3,0.3,0.2,0.2,0.1,0.1,0.1,0.0,0.0,-0.0,-0.1,-0.0,0.1,0.2,0.3,0.4,0.4,0.4,0.4,0.4,0.3,0.4,0.4,0.5,0.5,0.5,0.6,0.6,0.6,0.6,0.5,0.3,-0.1,-0.9,-2.1,-2.9,-3.2,-3.2,-3.0,-2.7,-2.4,-2.0,-1.5,-1.2,-1.0,-0.7,-0.4,-0.2,-0.1,-0.1,-0.1,0.1,0.4,0.5,0.5,0.7,0.9,0.9,1.0,1.0,1.0,1.0,1.0,0.9,0.7,0.6,0.6,0.5,0.4,0.2,0.2,0.3,0.3,0.3,0.4,0.4,0.3,0.3,0.4,0.5,0.4,0.2,0.1,0.1,0.0,0.0,0.1,0.0,0.0,0.1,0.2,0.2,0.3,0.3,0.2,0.2,0.2,0.1,0.0,-0.0,-0.0,-0.1,-0.1,-0.0,-0.0,-0.1,-0.1,-0.1,-0.0,0.1,0.1,0.1,0.2,0.3,0.2,0.1,0.0,-0.1,-0.1,-0.1,-0.1,0.0,0.1,0.1,0.1,0.1,0.1,0.0,-0.0,-0.2,-0.3,-0.4,-0.5,-0.5,-0.4,-0.4,-0.4,-0.4,-0.4,-0.3,-0.3,-0.2,-0.1,0.1,0.2,0.3,0.3,0.3,0.2,0.0,-0.1,-0.1,-0.1,-0.1,-0.0,-0.0,-0.0,0.1,0.1,0.1,0.1,0.0,-0.0,-0.0,-0.1,-0.1],"O1":[-0.4,-0.5,-0.5,-0.4,-0.1,0.3,0.5,0.6,0.4,0.1,-0.1,-0.3,-0.4,-0.6,-0.6,-0.5,-0.4,-0.2,0.0,0.2,0.5,0.9,1.0,0.9,0.6,0.2,-0.0,-0.1,-0.3,-0.3,-0.1,0.2,0.7,1.0,1.1,1.2,1.2,1.0,0.7,0.3,-0.1,-0.6,-0.9,-1.0,-0.9,-0.6,-0.3,-0.0,0.2,0.2,0.1,0.0,-0.1,-0.3,-0.3,-0.3,-0.2,-0.2,-0.2,-0.1,-0.0,0.0,0.1,0.3,0.4,0.4,0.2,-0.2,-0.7,-1.1,-1.2,-1.1,-0.8,-0.3,0.1,0.5,0.8,0.9,0.7,0.4,0.1,-0.3,-0.7,-0.9,-0.9,-0.8,-0.6,-0.3,-0.2,-0.0,0.4,0.7,0.9,0.9,0.7,0.4,0.1,-0.3,-0.6,-0.7,-0.7,-0.6,-0.4,-0.1,0.3,0.5,0.6,0.5,0.4,0.2,-0.1,-0.3,-0.5,-0.5,-0.4,-0.3,-0.1,-0.0,0.1,0.2,0.1,0.1,0.0,0.0,0.1,0.2,0.2,0.2,0.3,0.5,0.7,0.7,0.5,0.3,0.1,-0.1,-0.2,-0.2,-0.2,-0.2,-0.2,-0.2,-0.1,-0.1,-0.2,-0.3,-0.3,-0.1,0.0,0.3,0.5,0.7,0.9,0.9,1.0,1.0,1.0,0.8,0.6,0.6,0.6,0.4,0.1,-0.4,-0.9,-1.2,-1.3,-1.2,-1.0,-0.6,-0.3,-0.2,-0.0,0.1,0.2,0.4,0.6,0.7,0.6,0.4,0.1,-0.3,-0.7,-1.1,-1.2,-1.2,-1.1,-0.9,-0.7,-0.6,-0.5,-0.4,-0.4,-0.4,-0.4,-0.5,-0.4,-0.2,-0.0,0.3]}};
+const CHANNELS = ['FP1', 'C3', 'T5', 'O1'];
+function drawEEG(ref) {
+  const host = $('#eeg'), W = Math.max(300, host.clientWidth), H = 300, L = 44, R = 12, T = 10, B = 30, rowH = (H - T - B) / CHANNELS.length;
+  const all = Object.values(FRAG).flatMap(r => Object.values(r).flat());
+  const amp = Math.max(...all.map(Math.abs)), n = FRAG.AVG.FP1.length;
+  host.textContent = '';
+  const s = el('svg', {viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': `EEG fragment, ${ref} reference`}, host);
+  const x = i => L + (W - L - R) * i / (n - 1);
+  const path = (v, c) => v.map((y, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${(T + rowH * (c + .5) - y / amp * rowH * .48).toFixed(1)}`).join('');
+  CHANNELS.forEach((ch, c) => {
+    el('text', {x: 4, y: T + rowH * (c + .5) + 4}, s).textContent = ch;
+    for (const other of Object.keys(FRAG)) if (other !== ref)
+      el('path', {d: path(FRAG[other][ch], c), fill: 'none', stroke: 'var(--axis)', 'stroke-width': 1}, s);
+  });
+  CHANNELS.forEach((ch, c) => el('path', {d: path(FRAG[ref][ch], c), fill: 'none', stroke: 'var(--ink)', 'stroke-width': 1.6, 'stroke-linejoin': 'round'}, s));
+  el('line', {x1: L, x2: W - R, y1: H - B, y2: H - B, stroke: 'var(--axis)'}, s);
+  [0, .5, 1, 1.5, 2].forEach(t => { const tx = L + (W - L - R) * t / 2;
+    el('text', {x: tx, y: H - 10, 'text-anchor': t === 0 ? 'start' : t === 2 ? 'end' : 'middle'}, s).textContent = t + ' s'; });
+}
+/* ---------- head schematic: which electrodes form the reference (10-20 system, nose up) ---------- */
+const E = {Fp1:[-.25,-.77],Fp2:[.25,-.77],F7:[-.65,-.47],F3:[-.33,-.4],Fz:[0,-.38],F4:[.33,-.4],F8:[.65,-.47],
+  T3:[-.8,0],C3:[-.4,0],Cz:[0,0],C4:[.4,0],T4:[.8,0],T5:[-.65,.47],P3:[-.33,.4],Pz:[0,.38],P4:[.33,.4],T6:[.65,.47],
+  O1:[-.25,.77],O2:[.25,.77],A1:[-1.1,0],A2:[1.1,0]};
+const PLOTTED = ['Fp1', 'C3', 'T5', 'O1'];
+const REF = {
+  LE: {set: ['A1', 'A2'], text: 'Linked ears: every channel minus the mean of the two ear electrodes, A1 and A2.'},
+  AVG: {set: Object.keys(E).filter(k => k[0] !== 'A'), text: 'Average: every channel minus the mean of all scalp electrodes.'},
+  CZREF: {set: ['Cz'], text: 'Cz: every channel minus the electrode Cz at the top of the head.'}
+};
+function drawHead(ref) {
+  const S = 210, c = S / 2, r = 74, host = $('#head'); host.textContent = '';
+  const s = el('svg', {viewBox: `0 0 ${S} ${S - 14}`, role: 'img', 'aria-label': 'Electrode map. ' + REF[ref].text}, host);
+  const g = el('g', {transform: 'translate(0,-7)'}, s), refs = new Set(REF[ref].set);
+  el('path', {d: `M${c - 10},${c - r + 2} L${c},${c - r - 12} L${c + 10},${c - r + 2}`, fill: '#fff', stroke: 'var(--axis)', 'stroke-width': 1.5, 'stroke-linejoin': 'round'}, g);  // nose
+  for (const sx of [-1, 1]) el('ellipse', {cx: c + sx * (r + 5), cy: c, rx: 7, ry: 15, fill: '#fff', stroke: 'var(--axis)', 'stroke-width': 1.5}, g);  // ears
+  el('circle', {cx: c, cy: c, r, fill: '#fff', stroke: 'var(--axis)', 'stroke-width': 1.5}, g);
+  for (const [name, [x, y]] of Object.entries(E)) {
+    const px = c + x * r, py = c + y * r, isRef = refs.has(name), shown = PLOTTED.includes(name);
+    if (isRef) el('circle', {cx: px, cy: py, r: 7.5, fill: 'none', stroke: 'var(--teal)', 'stroke-width': 2}, g);
+    el('circle', {cx: px, cy: py, r: shown ? 5 : 4, fill: shown ? 'var(--ink)' : isRef ? 'var(--teal)' : '#fff', stroke: shown ? 'var(--ink)' : isRef ? 'var(--teal)' : 'var(--axis)', 'stroke-width': 1.2}, g);
+    if (shown || (isRef && refs.size < 5)) {
+      const left = name === 'Fp1';  // every other label goes under its electrode, where it collides with nothing
+      el('text', {x: left ? px - 9 : px, y: left ? py + 3.5 : py + 17, 'text-anchor': left ? 'end' : 'middle',
+        'font-weight': 600, fill: isRef ? 'var(--ink)' : 'var(--ink2)'}, g).textContent = name === 'Fp1' ? 'FP1' : name;
+    }
+  }
+  $('#ref-now').textContent = REF[ref].text;
+}
+drawHead('AVG');
+
+$('#ref-seg').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  $('#ref-seg').querySelectorAll('button').forEach(o => o.setAttribute('aria-pressed', o === b));
+  drawEEG(refNow = b.dataset.ref); drawHead(refNow);
+});
+drawEEG('AVG');
+
+/* ---------- stress test: held-out AUROC per regime (paper, Appendix Tables 14 and 15) ---------- */
+const AUDITS = {
+  nmt: {
+    desc: 'Paired EEG, NMT. Each record is seen under three references. The shortcut is induced by design: one reference co-occurs with the abnormal class in head training. EEGNetSmall with task and reconstruction objectives, means over five encoder seeds.',
+    regimes: ['Aligned', 'Independent', 'Reversed'],
+    notes: ['The shortcut reference accompanies 60% of abnormal and 7% of normal records, as in head training.',
+            'Every reference is equally likely in both classes.',
+            'The pairing is inverted: the reference accompanies 7% of abnormal and 60% of normal records.'],
+    exp: [0.836, 0.732, 0.611], ctl: [0.774, 0.774, 0.774], expR: [0.771, 0.771, 0.771], ctlR: [0.774, 0.774, 0.774],
+    G: 0.225, GR: 0.001, dU: 0.001, uLabel: 'Utility change (in-domain AUROC)',
+    verdict: 'Reliance, remedy certified. The rank-two reference subspace is localized without diagnosis labels. Removing it returns the exposed head to control-level behavior, and matched random subspaces leave G unchanged.'
+  },
+  ecgf: {
+    desc: 'Observational ECG, PTB-XL. 8,888 ECGs from two devices whose share of normal ECGs differs (82% against 29%). Frozen ECGFounder, means over five patient-disjoint folds.',
+    regimes: ['Aligned (κ)', '√κ', 'Independent', '1/√κ', 'Reversed (1/κ)'],
+    exp: [0.943, 0.929, 0.910, 0.891, 0.878], ctl: [0.936, 0.927, 0.914, 0.902, 0.895],
+    expR: [0.911, 0.911, 0.911, 0.912, 0.913], ctlR: [0.910, 0.910, 0.911, 0.912, 0.913],
+    G: 0.023, GR: 0.002, dU: -0.004, uLabel: 'Utility change (margin δ = 0.01)',
+    verdict: 'Reliance, remedy certified. Removing one direction flattens the response of the exposed head at a cost of 0.004 AUROC, inside the declared margin of 0.01.'
+  },
+  clef: {
+    desc: 'Observational ECG, PTB-XL. The same ECGs, folds and regimes with the frozen single-lead CLEF-Small encoder.',
+    regimes: ['Aligned (κ)', '√κ', 'Independent', '1/√κ', 'Reversed (1/κ)'],
+    exp: [0.903, 0.878, 0.845, 0.812, 0.790], ctl: [0.884, 0.872, 0.856, 0.841, 0.831],
+    expR: [0.805, 0.815, 0.828, 0.840, 0.847], ctlR: [0.782, 0.798, 0.817, 0.835, 0.847],
+    G: 0.060, GR: 0.022, dU: -0.039, uLabel: 'Utility change (margin δ = 0.01)',
+    verdict: 'Reliance, remedy not certified. The removal lowers G and beats every random control, but the localized direction also carries task signal. It costs 0.039 AUROC against a margin of 0.01, so the audit refuses it.'
+  }
+};
+const ECG_NOTE = k => ['The natural association: device and diagnosis are linked with odds ratio κ, about 11 to 12 across folds.',
+  'A weaker association with odds ratio √κ.', 'Device and diagnosis are independent.',
+  'A weakly inverted association with odds ratio 1/√κ.', 'The association is inverted to odds ratio 1/κ. Device and diagnosis frequencies stay fixed.'][k];
+const S = {audit: 'nmt', regime: 0, removed: false};
+
+function drawStress() {
+  const a = AUDITS[S.audit], n = a.regimes.length, k = S.regime;
+  const exp = S.removed ? a.expR : a.exp, ctl = S.removed ? a.ctlR : a.ctl;
+  const vals = [...a.exp, ...a.ctl, ...a.expR, ...a.ctlR];
+  const lo = Math.floor(Math.min(...vals) * 20 - 1e-9) / 20, hi = Math.ceil(Math.max(...vals) * 20 + 1e-9) / 20;
+  const host = $('#stress-plot'), W = Math.max(300, host.clientWidth), H = W < 520 ? 280 : 350, L = 46, R = 24, T = 26, B = 34;
+  const pad = W < 520 ? 34 : 40, x = i => L + pad + (W - L - R - 2 * pad) * i / (n - 1), y = v => T + (H - T - B) * (hi - v) / (hi - lo);
+  host.querySelector('svg')?.remove();
+  const s = el('svg', {viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Held-out AUROC of the exposed and the control head in each regime'}, host);
+  for (let t = lo; t <= hi + 1e-9; t += 0.05) {
+    el('line', {x1: L, x2: W - R, y1: y(t), y2: y(t), stroke: 'var(--grid)'}, s);
+    el('text', {x: L - 8, y: y(t) + 4, 'text-anchor': 'end'}, s).textContent = t.toFixed(2);
+  }
+  el('text', {x: 4, y: 12}, s).textContent = 'AUROC';
+  a.regimes.forEach((r, i) => el('text', {x: x(i), y: H - 10, 'text-anchor': 'middle', 'font-weight': i === k ? 700 : 400}, s).textContent =
+    W >= 520 ? r : (i === 0 || i === n - 1 || 2 * i === n - 1) ? r.replace(/ \(.*/, '') : '');  // phones: end and middle labels only
+  el('line', {x1: x(k), x2: x(k), y1: T, y2: H - B, stroke: 'var(--axis)', 'stroke-dasharray': '3 3'}, s);
+  const line = (v, color, dash) => el('polyline', {points: v.map((d, i) => `${x(i)},${y(d)}`).join(' '), fill: 'none', stroke: color,
+    'stroke-width': dash ? 1.5 : 2.5, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', ...(dash ? {'stroke-dasharray': '5 5', opacity: .45} : {})}, s);
+  if (S.removed) { line(a.ctl, 'var(--s1)', true); line(a.exp, 'var(--s2)', true); }
+  line(ctl, 'var(--s1)'); line(exp, 'var(--s2)');
+  [[ctl, 'var(--s1)'], [exp, 'var(--s2)']].forEach(([v, c]) => v.forEach((d, i) =>
+    el('circle', {cx: x(i), cy: y(d), r: i === k ? 6.5 : 4, fill: c, stroke: 'var(--surface)', 'stroke-width': 2}, s)));
+  // hover layer: snap to the nearest regime, click selects it
+  const tip = $('#stress-tip');
+  s.addEventListener('pointermove', e => {
+    const box = s.getBoundingClientRect(), px = (e.clientX - box.left) / box.width * W;
+    let i = 0; for (let j = 1; j < n; j++) if (Math.abs(x(j) - px) < Math.abs(x(i) - px)) i = j;
+    tip.textContent = '';
+    const head = document.createElement('div'); head.className = 't'; head.textContent = a.regimes[i] + (S.removed ? ', after the removal' : ''); tip.appendChild(head);
+    [['Exposed head', exp[i], 'var(--s2)'], ['Control head', ctl[i], 'var(--s1)']].forEach(([name, v, c]) => {
+      const row = document.createElement('div'); row.className = 'r';
+      const lab = document.createElement('span'); const key = document.createElement('i'); key.className = 'key'; key.style.borderColor = c;
+      lab.appendChild(key); lab.appendChild(document.createTextNode(name));
+      const b = document.createElement('b'); b.textContent = f3(v); row.appendChild(lab); row.appendChild(b); tip.appendChild(row);
+    });
+    tip.style.display = 'block';
+    const left = x(i) / W * box.width;
+    tip.style.left = Math.min(Math.max(left + 12, 0), box.width - 170) + 'px'; tip.style.top = '8px';
+    s.style.cursor = 'pointer'; s.dataset.hover = i;
+  });
+  s.addEventListener('pointerleave', () => tip.style.display = 'none');
+  s.addEventListener('click', () => { if (s.dataset.hover !== undefined) { S.regime = +s.dataset.hover; $('#regime').value = S.regime; drawStress(); } });
+
+  $('#r-exp').textContent = f3(exp[k]); $('#r-ctl').textContent = f3(ctl[k]);
+  $('#r-g').textContent = f3(S.removed ? a.GR : a.G);
+  $('#r-u').textContent = S.removed ? signed(a.dU) : '–'; $('#r-u-label').textContent = a.uLabel;
+  $('#regime-note').textContent = a.notes ? a.notes[k] : ECG_NOTE(k);
+  $('#audit-verdict').textContent = S.removed ? a.verdict : 'G compares the aligned and the reversed regime: the loss of the exposed head minus the loss of the control head.';
+  $('#audit-desc').textContent = a.desc; $('#ghost-legend').hidden = !S.removed;
+  // table view
+  const tw = $('#stress-table'); tw.textContent = '';
+  const tb = document.createElement('table'); const hr = tb.insertRow(); ['Head', ...a.regimes].forEach(h => { const th = document.createElement('th'); th.textContent = h; hr.appendChild(th); });
+  [['Exposed head', a.exp], ['Control head', a.ctl], ['Exposed head, after the removal', a.expR], ['Control head, after the removal', a.ctlR]].forEach(([name, v]) => {
+    const r = tb.insertRow(); r.insertCell().textContent = name; v.forEach(d => r.insertCell().textContent = f3(d)); });
+  tw.appendChild(tb);
+}
+function setAudit(id) {
+  S.audit = id; S.regime = 0; const n = AUDITS[id].regimes.length;
+  const r = $('#regime'); r.max = n - 1; r.value = 0;
+  const ticks = $('#regime-ticks'); ticks.textContent = '';
+  AUDITS[id].regimes.forEach(t => { const sp = document.createElement('span'); sp.textContent = t; ticks.appendChild(sp); });
+  drawStress();
+}
+$('#audit-seg').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  $('#audit-seg').querySelectorAll('button').forEach(o => o.setAttribute('aria-pressed', o === b));
+  setAudit(b.dataset.audit);
+});
+$('#regime').addEventListener('input', e => { S.regime = +e.target.value; drawStress(); });
+$('#removed').addEventListener('change', e => { S.removed = e.target.checked; drawStress(); });
+setAudit('nmt');
+let refNow = 'AVG';
+addEventListener('resize', () => { drawEEG(refNow); drawStress(); });
+
+/* ---------- verdicts (paper, Table 1) ---------- */
+const V = [
+  {group: 'Paired EEG (NMT)', name: 'EEGNetSmall, task-only', G: 0.197, Glo: 0.173, Ga: -0.001, ctrl: '10/10 per seed', dU: 0.000, dUlo: -0.004, delta: 0.02, paper: 'cert'},
+  {name: 'EEGNetSmall, task + reconstruction', G: 0.225, Glo: 0.193, Ga: 0.001, ctrl: '10/10 per seed', dU: 0.001, dUlo: -0.001, delta: 0.02, paper: 'cert'},
+  {name: 'CBraMod', G: 0.257, Glo: 0.226, Ga: -0.010, ctrl: '100/100', dU: 0.005, dUlo: -0.005, delta: 0.02, paper: 'cert'},
+  {name: 'BIOT', G: 0.135, Glo: 0.112, Ga: 0.004, ctrl: '100/100', dU: -0.001, dUlo: -0.007, delta: 0.02, paper: 'cert'},
+  {name: 'LaBraM', G: 0.202, Glo: 0.173, Ga: 0.003, ctrl: '100/100', dU: -0.003, dUlo: -0.010, delta: 0.02, paper: 'cert'},
+  {group: 'Observational ECG (PTB-XL devices)', name: 'ECGFounder', G: 0.023, Glo: 0.021, Ga: 0.002, ctrl: '100/100', dU: -0.004, dUlo: -0.006, delta: 0.01, paper: 'cert'},
+  {name: 'ECGFounder, weak pair', G: 0.00007, Glo: -0.00001, delta: 0.01, paper: 'none'},
+  {name: 'CLEF-Small', G: 0.060, Glo: 0.055, Ga: 0.022, ctrl: '100/100', dU: -0.039, dUlo: -0.044, delta: 0.01, paper: 'not'}
+];
+const LABEL = {cert: ['✓', 'Remedy certified'], not: ['✕', 'Remedy not certified'], none: ['–', 'No reliance']};
+// the decision rule of Algorithm 1; every audited removal beat all of its random controls
+function verdict(a, eps, delta) {
+  if (!(a.G >= eps && a.Glo > 0)) return 'none';
+  return a.dUlo >= -delta ? 'cert' : 'not';
+}
+V.forEach(a => console.assert(verdict(a, 0.01, a.delta) === a.paper, 'verdict differs from the paper: ' + a.name));
+
+function drawVerdicts() {
+  const eps = +$('#eps').value, declared = $('#declared').checked, d = +$('#delta').value;
+  $('#eps-val').textContent = eps.toFixed(3); $('#delta').disabled = declared;
+  $('#delta-val').textContent = declared ? 'declared' : d.toFixed(3);
+  const body = $('#verdicts tbody'); body.textContent = '';
+  V.forEach(a => {
+    if (a.group) { const g = body.insertRow(); g.className = 'grp'; const c = g.insertCell(); c.colSpan = 7; c.textContent = a.group; }
+    const delta = declared ? a.delta : d, v = verdict(a, eps, delta), reached = v !== 'none' && a.Ga !== undefined;
+    const r = body.insertRow();
+    r.insertCell().textContent = a.name;
+    r.insertCell().textContent = a.G < 0.001 ? a.G.toFixed(5) : f3(a.G);
+    r.insertCell().textContent = reached ? signed(a.Ga).replace('+', '') : '–';
+    r.insertCell().textContent = reached ? a.ctrl : '–';
+    r.insertCell().textContent = reached ? `${signed(a.dU)} (${signed(a.dUlo)})` : '–';
+    r.insertCell().textContent = reached ? delta.toFixed(3) : '–';
+    const c = r.insertCell(); c.style.textAlign = 'left';
+    const b = document.createElement('span'); b.className = 'badge ' + v;
+    const i = document.createElement('i'); i.textContent = LABEL[v][0]; i.setAttribute('aria-hidden', 'true');
+    b.appendChild(i); b.appendChild(document.createTextNode(LABEL[v][1])); c.appendChild(b);
+    if (v !== a.paper) { const n = document.createElement('span'); n.className = 'changed'; n.textContent = 'paper: ' + LABEL[a.paper][1].toLowerCase(); c.appendChild(n); }
+  });
+}
+['eps', 'delta', 'declared'].forEach(id => $('#' + id).addEventListener('input', drawVerdicts));
+drawVerdicts();
+</script>
+</body>
+</html>
