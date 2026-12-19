@@ -40,7 +40,29 @@ p{margin:0 0 14px}
 .lede{font-size:20px;color:var(--ink2);max-width:720px}
 .muted{color:var(--ink2)}
 .small{font-size:14px}
-header.hero{padding:36px 0 8px}
+body{overflow-x:clip}
+header.hero{margin:0 calc(50% - 50vw);padding:44px 20px 40px;color:#fff;
+  background:radial-gradient(900px 520px at 78% 38%,#1f4a66 0%,rgba(31,74,102,0) 70%),radial-gradient(700px 400px at 10% 0%,#22304a 0%,rgba(34,48,74,0) 70%),#121a28}
+.hero-in{max-width:1120px;margin:0 auto;display:grid;grid-template-columns:1.05fr 1fr;gap:28px;align-items:center}
+@media (max-width:860px){.hero-in{grid-template-columns:1fr}}
+.hero h1{color:#fff}
+.hero .hl{background:none;color:var(--yellow)}
+.hero .authors{color:#e8edf4}
+.hero .affil{color:#97a6bb}
+.hero .lede{color:#c6d1df}
+.hero .btn{background:transparent;color:#fff;border-color:rgba(255,255,255,.28)}
+.hero .btn:hover{background:rgba(255,255,255,.08)}
+.hero .btn.primary{background:var(--teal);border-color:var(--teal);color:#0f1622}
+.hero .btn.primary:hover{opacity:.9;background:var(--teal)}
+.hero .btn .muted{color:#97a6bb}
+.hero-viz{margin:0;position:relative}
+.hero-viz canvas{display:block;width:100%;aspect-ratio:1/1.08;cursor:grab;touch-action:pan-y}
+.hero-viz canvas:active{cursor:grabbing}
+.hero-refs{display:flex;justify-content:center;gap:6px;margin-top:4px}
+.hero-refs button{font:inherit;font-size:13px;color:#c6d1df;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);border-radius:999px;padding:5px 12px;cursor:pointer}
+.hero-refs button[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#0f1622;font-weight:600}
+.hero-viz figcaption{font-size:13px;color:#97a6bb;text-align:center;margin-top:8px}
+.hero :focus-visible{outline-color:var(--yellow)}
 .venue{display:inline-block;font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:4px 12px;background:var(--yellow)}
 .authors{font-size:17px;margin:0 0 8px}
 .btns{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 0}
@@ -154,6 +176,8 @@ dialog::backdrop{background:rgba(26,36,53,.55)}
 <div class="topbar"><a href="https://mbzuai.ac.ae"><img src="mbzuai-logo.png" alt="Mohamed bin Zayed University of Artificial Intelligence" width="240" height="96"></a></div>
 
 <header class="hero">
+ <div class="hero-in">
+ <div class="hero-text">
   <span class="venue">ICLR 2027</span>
   <h1><span class="hl">PhysioTRACE</span>: Provenance-Aware Stress Tests for Physiological Foundation Models</h1>
   <p class="authors">Ayana Mussabayeva<sup>1</sup>, Anuar Aimoldin<sup>1</sup>, Olivier Oullier<sup>1,2,3</sup>, Xue Liu<sup>1,4</sup>, Kun Zhang<sup>5,1</sup></p>
@@ -171,6 +195,15 @@ dialog::backdrop{background:rgba(26,36,53,.55)}
     <a class="btn" href="https://github.com/AyanaMussabayeva/physiotrace/blob/main/docs/tutorial.ipynb">Tutorial</a>
     <button class="btn" data-copy="pip install physiotrace"><code>pip install physiotrace</code><span class="muted small">copy</span></button>
   </div>
+ </div>
+  <figure class="hero-viz">
+    <canvas id="brain" role="img" aria-label="Rotating brain with EEG electrodes. The EEG reference cycles between linked ears, average and Cz, and four real EEG traces of the same recording change with it."></canvas>
+    <div class="hero-refs" role="group" aria-label="EEG reference shown in the animation">
+      <button data-hero-ref="LE">Linked ears</button><button data-hero-ref="AVG">Average</button><button data-hero-ref="CZREF">Cz</button>
+    </div>
+    <figcaption>Real EEG from the NMT dataset. Same brain, same two seconds; only the reference changes, and every trace changes with it.</figcaption>
+  </figure>
+ </div>
 </header>
 
 <section aria-labelledby="h-problem">
@@ -649,6 +682,155 @@ function drawVerdicts() {
 }
 ['eps', 'delta', 'declared'].forEach(id => $('#' + id).addEventListener('input', drawVerdicts));
 drawVerdicts();
+
+/* ---------- hero: particle brain with 10-20 electrodes; the reference cycles and the real NMT traces morph with it ---------- */
+(() => {
+  const cv = $('#brain'), ctx = cv.getContext('2d');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;  // fixed seed: same brain on every load
+  const P = [], RIDGE = [];  // x lateral, y forward, z up; RIDGE marks gyri crowns, drawn brighter than sulci
+  const gyri = (x, y, z) => 1 + 0.05 * Math.sin(9 * y + 3 * z) * Math.cos(7 * z + 5 * x) + 0.03 * Math.sin(13 * x + 11 * y + 2 * z);
+  while (P.length < 2100) {  // cerebrum: two hemispheres with folds, temporal lobes, flattened base
+    const u = rnd() * 2 - 1, th = rnd() * 2 * Math.PI, s = Math.sqrt(1 - u * u);
+    const dx = s * Math.cos(th), dy = s * Math.sin(th), dz = u, g = gyri(dx, dy, dz);
+    let x = dx * 0.64 * g, y = dy * 1.04 * g, z = dz * 0.7 * g;
+    const w = Math.max(0, Math.abs(dx) - 0.45) * Math.max(0, 0.35 - Math.abs(dz + 0.25)) * Math.max(0, 0.6 - Math.abs(dy - 0.15)) * 9;
+    x *= 1 + 0.08 * w; z -= 0.16 * w;  // temporal lobe bulge
+    if (z < -0.32) z = -0.32 + (z + 0.32) * 0.45;
+    if (Math.abs(dx) > 0.55 && dy > -0.35 && dy < 0.55 && Math.abs(z - (0.02 + 0.32 * y)) < 0.035) continue;  // lateral (Sylvian) fissure
+    P.push([x + (dx >= 0 ? 0.075 : -0.075), y, z + 0.05]); RIDGE.push(g > 1.005);
+  }
+  while (P.length < 2420) {  // cerebellum, back and below
+    const u = rnd() * 2 - 1, th = rnd() * 2 * Math.PI, s = Math.sqrt(1 - u * u);
+    const x = s * Math.cos(th) * 0.46, y = s * Math.sin(th) * 0.26 - 0.62, z = u * 0.19 - 0.38 + 0.015 * Math.sin(60 * y);
+    if (y < -0.47 && z < -0.22) { P.push([x, y, z]); RIDGE.push(Math.sin(60 * y) > 0); }
+  }
+  const N = P.length, edges = [], adj = Array.from({length: N}, () => []);
+  for (let i = 0; i < N; i++) {  // link each point to its two nearest neighbours
+    const best = [];
+    for (let j = 0; j < N; j++) if (j !== i) {
+      const d = (P[i][0] - P[j][0]) ** 2 + (P[i][1] - P[j][1]) ** 2 + (P[i][2] - P[j][2]) ** 2;
+      if (d < 0.012) { best.push([d, j]); if (best.length > 6) { best.sort((a, b) => a[0] - b[0]); best.length = 2; } }
+    }
+    best.sort((a, b) => a[0] - b[0]);
+    for (const [, j] of best.slice(0, 2)) if (i < j) { adj[i].push(edges.length); adj[j].push(edges.length); edges.push([i, j]); }
+  }
+  // 10-20 electrodes on a scalp shell around the brain (same map as the schematic below)
+  const EL = Object.entries(E).map(([name, [ex, ey]]) => {
+    const rho = Math.hypot(ex, ey), th = rho * 1.55, ph = Math.atan2(-ey, ex);
+    return {name, p: [Math.sin(th) * Math.cos(ph) * 0.8, Math.sin(th) * Math.sin(ph) * 1.1, Math.cos(th) * 0.86 + 0.06]};
+  });
+  const byName = Object.fromEntries(EL.map(e => [e.name, e]));
+  const MEAN = {p: [0, 0, 1.18]};  // where the average reference is drawn: a node above the head
+  const pulses = Array.from({length: 28}, (_, k) => ({e: Math.floor(rnd() * edges.length), t: rnd(), dir: 1, hot: k % 4 === 0}));
+
+  const amp = Math.max(...Object.values(FRAG).flatMap(r => Object.values(r).flat()).map(Math.abs));
+  const ORDER = ['LE', 'AVG', 'CZREF'];
+  let ref = 'AVG', prevRef = 'AVG', switchedAt = -1e9, auto = !reduce, yaw = 1.1, pitch = 0.38, W = 0, H = 0, R = 0, cx = 0, cy = 0;
+  const btns = [...document.querySelectorAll('[data-hero-ref]')];
+  const setRef = (r, now) => { if (r === ref) return; prevRef = ref; ref = r; switchedAt = now; btns.forEach(b => b.setAttribute('aria-pressed', b.dataset.heroRef === r)); };
+  btns.forEach(b => b.setAttribute('aria-pressed', b.dataset.heroRef === ref));
+  btns.forEach(b => b.addEventListener('click', () => { auto = false; setRef(b.dataset.heroRef, performance.now()); if (reduce) frame(performance.now()); }));
+
+  const proj = new Float32Array(N * 3);
+  const project = ([x, y, z]) => {
+    const ca = Math.cos(yaw), sa = Math.sin(yaw), cb = Math.cos(pitch), sb = Math.sin(pitch);
+    const x1 = x * ca - y * sa, y1 = x * sa + y * ca, y2 = y1 * cb - z * sb, z2 = y1 * sb + z * cb, k = 3 / (3 + y2);
+    return [cx + x1 * R * k, cy - z2 * R * k, y2];
+  };
+  function resize() {
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    R = Math.min(W, H * 0.7) * 0.38; cx = W / 2; cy = H * 0.4;
+  }
+  const ease = s => s <= 0 ? 0 : s >= 1 ? 1 : s * s * (3 - 2 * s);
+
+  let last = 0;
+  function frame(now) {
+    const dt = Math.min(0.05, last ? (now - last) / 1000 : 0); last = now;
+    ctx.clearRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < N; i++) { const q = project(P[i]); proj[i * 3] = q[0]; proj[i * 3 + 1] = q[1]; proj[i * 3 + 2] = q[2]; }
+    // network
+    ctx.lineWidth = 0.6; ctx.strokeStyle = 'rgba(0,174,199,0.13)'; ctx.beginPath();
+    for (const [i, j] of edges) { ctx.moveTo(proj[i * 3], proj[i * 3 + 1]); ctx.lineTo(proj[j * 3], proj[j * 3 + 1]); }
+    ctx.stroke();
+    // points, four depth bands
+    const bands = [['rgba(210,248,255,0.95)', 1.9], ['rgba(120,226,240,0.75)', 1.6], ['rgba(0,174,199,0.5)', 1.3], ['rgba(0,174,199,0.25)', 1.1]];
+    bands.forEach(([col, sz], b) => {
+      ctx.fillStyle = col; ctx.beginPath();
+      for (let i = 0; i < N; i++) { const d = proj[i * 3 + 2], band = Math.min(3, (d < -0.35 ? 0 : d < 0.05 ? 1 : d < 0.45 ? 2 : 3) + (RIDGE[i] ? 0 : 1)); if (band === b) ctx.rect(proj[i * 3] - sz / 2, proj[i * 3 + 1] - sz / 2, sz, sz); }
+      ctx.fill();
+    });
+    // signals travelling along the network
+    for (const pu of pulses) {
+      const [i, j] = edges[pu.e], a = pu.dir > 0 ? i : j, b = pu.dir > 0 ? j : i;
+      const x = proj[a * 3] + (proj[b * 3] - proj[a * 3]) * pu.t, y = proj[a * 3 + 1] + (proj[b * 3 + 1] - proj[a * 3 + 1]) * pu.t;
+      ctx.fillStyle = pu.hot ? 'rgba(255,243,42,0.18)' : 'rgba(150,240,255,0.16)'; ctx.beginPath(); ctx.arc(x, y, 5, 0, 7); ctx.fill();
+      ctx.fillStyle = pu.hot ? 'rgba(255,243,42,0.95)' : 'rgba(225,252,255,0.95)'; ctx.beginPath(); ctx.arc(x, y, 1.6, 0, 7); ctx.fill();
+      if (!reduce) { pu.t += dt * 2.6; if (pu.t >= 1) { const nxt = adj[b].filter(e => e !== pu.e); pu.e = nxt.length ? nxt[Math.floor(Math.random() * nxt.length)] : Math.floor(Math.random() * edges.length); pu.t = 0; pu.dir = edges[pu.e][0] === b ? 1 : -1; } }
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    // reference wiring: each plotted channel is measured against the reference
+    const refSet = new Set(REF[ref].set), mix = ease((now - switchedAt) / 900);
+    const targets = ref === 'AVG' ? [MEAN] : REF[ref].set.map(n => byName[n]);
+    ctx.save(); ctx.globalAlpha = mix; ctx.setLineDash([3, 4]); ctx.lineDashOffset = reduce ? 0 : -now / 60; ctx.lineWidth = 1.1; ctx.strokeStyle = 'rgba(0,174,199,0.75)';
+    for (const ch of PLOTTED) for (const tg of targets) { const a = project(byName[ch].p), b = project(tg.p); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); }
+    if (ref === 'AVG') {
+      ctx.strokeStyle = 'rgba(0,174,199,0.22)'; const m = project(MEAN.p);
+      for (const e of EL) if (refSet.has(e.name) && !PLOTTED.includes(e.name)) { const a = project(e.p); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(m[0], m[1]); ctx.stroke(); }
+      ctx.setLineDash([]); ctx.fillStyle = '#00AEC7'; ctx.beginPath(); ctx.arc(m[0], m[1], 5, 0, 7); ctx.fill();
+      ctx.fillStyle = '#e8f9fc'; ctx.font = '600 11px system-ui,-apple-system,sans-serif'; ctx.textAlign = 'center'; ctx.fillText('mean of all', m[0], m[1] - 10);
+    }
+    ctx.restore();
+    // electrodes, far side faded
+    ctx.font = '600 10px system-ui,-apple-system,sans-serif'; ctx.textAlign = 'center';
+    for (const e of [...EL].map(e => ({e, q: project(e.p)})).sort((a, b) => b.q[2] - a.q[2])) {
+      const [x, y, d] = e.q, vis = d > 0.5 ? 0.25 : 1, isRef = refSet.has(e.e.name), shown = PLOTTED.includes(e.e.name);
+      ctx.globalAlpha = vis;
+      if (isRef) { ctx.fillStyle = 'rgba(0,174,199,0.25)'; ctx.beginPath(); ctx.arc(x, y, 8 + (reduce ? 0 : 1.5 * Math.sin(now / 300)), 0, 7); ctx.fill(); }
+      ctx.fillStyle = shown ? '#FFF32A' : isRef ? '#00AEC7' : '#1A2435'; ctx.strokeStyle = shown ? '#FFF32A' : isRef ? '#bff4fb' : 'rgba(255,255,255,0.7)'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.arc(x, y, shown || isRef ? 4 : 3, 0, 7); ctx.fill(); ctx.stroke();
+      if (shown || (isRef && ref !== 'AVG')) { ctx.fillStyle = shown ? '#FFF32A' : '#bff4fb'; ctx.fillText(e.e.name === 'Fp1' ? 'FP1' : e.e.name, x, y - 9); }
+    }
+    ctx.globalAlpha = 1;
+    // the four plotted channels: real NMT data, morphing to the new reference
+    const top = H * 0.73, rowH = (H * 0.985 - top) / 4, n = FRAG.AVG.FP1.length, x0 = 34, x1 = W - 8;
+    const cursor = reduce ? 1 : (now / 2000) % 1;
+    CHANNELS.forEach((ch, c) => {
+      const yc = top + rowH * (c + 0.5), A = FRAG[prevRef][ch], B = FRAG[ref][ch];
+      const yAt = i => yc - (A[i] + (B[i] - A[i]) * mix) / amp * rowH * 0.62, xAt = i => x0 + (x1 - x0) * i / (n - 1);
+      ctx.fillStyle = '#FFF32A'; ctx.textAlign = 'left'; ctx.fillText(ch, 4, yc + 3);
+      const cut = Math.floor(cursor * (n - 1));
+      ctx.lineWidth = 1.4; ctx.strokeStyle = 'rgba(232,240,248,0.95)'; ctx.beginPath();
+      for (let i = 0; i <= cut; i++) i ? ctx.lineTo(xAt(i), yAt(i)) : ctx.moveTo(xAt(i), yAt(i));
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(232,240,248,0.28)'; ctx.beginPath();
+      for (let i = cut; i < n; i++) i > cut ? ctx.lineTo(xAt(i), yAt(i)) : ctx.moveTo(xAt(i), yAt(i));
+      ctx.stroke();
+      if (!reduce) { ctx.fillStyle = '#00AEC7'; ctx.beginPath(); ctx.arc(xAt(cut), yAt(cut), 2.4, 0, 7); ctx.fill(); }
+    });
+    if (auto && now - switchedAt > 3800) setRef(ORDER[(ORDER.indexOf(ref) + 1) % 3], now);
+    if (!reduce && !dragging) yaw += dt * 0.28;
+  }
+
+  // drag to rotate
+  let dragging = false, lx = 0, ly = 0;
+  cv.addEventListener('pointerdown', e => { dragging = true; lx = e.clientX; ly = e.clientY; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointermove', e => { if (!dragging) return; yaw += (e.clientX - lx) * 0.01; pitch = Math.max(-0.2, Math.min(1.2, pitch + (e.clientY - ly) * 0.006)); lx = e.clientX; ly = e.clientY; if (reduce) frame(performance.now()); });
+  cv.addEventListener('pointerup', () => dragging = false);
+  cv.addEventListener('pointercancel', () => dragging = false);
+
+  // run only while the hero is on screen
+  let visible = true, raf = 0;
+  const loop = now => { frame(now); raf = visible && !document.hidden ? requestAnimationFrame(loop) : 0; };
+  const start = () => { if (!reduce && !raf && visible && !document.hidden) raf = requestAnimationFrame(loop); };
+  new IntersectionObserver(([en]) => { visible = en.isIntersecting; start(); }).observe(cv);
+  document.addEventListener('visibilitychange', start);
+  new ResizeObserver(() => { resize(); if (reduce || !raf) frame(performance.now()); }).observe(cv);
+  resize(); frame(performance.now()); start();
+})();
 </script>
 </body>
 </html>
