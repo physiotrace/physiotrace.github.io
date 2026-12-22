@@ -33,7 +33,6 @@ body{margin:0;background:var(--page);color:var(--ink);font:17px/1.6 system-ui,-a
 a{color:var(--ink);text-decoration-color:var(--teal);text-decoration-thickness:2px;text-underline-offset:3px}
 main{max-width:1160px;margin:0 auto;padding:0 max(20px,env(safe-area-inset-right)) 80px max(20px,env(safe-area-inset-left))}
 section{margin-top:72px}
-section>p,.fold>summary>p,figure>figcaption{max-width:880px}
 h1{font-size:clamp(28px,4.6vw,44px);line-height:1.15;margin:12px 0 16px;letter-spacing:-.01em}
 h2{font-size:26px;line-height:1.25;margin:0 0 12px}
 h2::before{content:"";display:block;width:40px;height:4px;border-radius:2px;background:var(--teal);margin-bottom:14px}
@@ -78,7 +77,9 @@ header.hero+section{margin-top:40px}
 .btn.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
 .btn[aria-disabled=true]{opacity:.55;cursor:default;pointer-events:none}
 .btn code{font-size:14px}
-.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:22px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:22px;transition:border-color 200ms ease,box-shadow 200ms ease}
+.grid>.card{position:relative;isolation:isolate}
+.grid>.card::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:linear-gradient(var(--wash),transparent 65%);opacity:0;transition:opacity 200ms ease;pointer-events:none}
 .grid{display:grid;gap:14px}
 .g2{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
 @media (max-width:760px){.g2,.g3,.g4{grid-template-columns:1fr}.g4.stats{grid-template-columns:repeat(2,1fr)}}
@@ -188,6 +189,9 @@ button,a,summary,[role=button],input{touch-action:manipulation}
 button,.btn{-webkit-user-select:none;user-select:none}
 @media (pointer:coarse){.hero-refs button{padding:8px 14px}}
 @media (hover:hover) and (pointer:fine){
+  .grid>.card:hover{border-color:rgba(0,174,199,.55);box-shadow:0 8px 28px rgba(26,36,53,.08)}
+  .grid>.card:hover::before{opacity:1}
+  .grid>.card.step:hover{border-top-color:var(--teal)}
   a:hover{background:var(--wash)}
   .hero-meta a:hover{background:none}
   .hero .btn:hover{background:rgba(255,255,255,.08)}
