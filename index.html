@@ -31,8 +31,9 @@ html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
 html:has(dialog[open]){overflow:hidden}
 body{margin:0;background:var(--page);color:var(--ink);font:17px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
 a{color:var(--ink);text-decoration-color:var(--teal);text-decoration-thickness:2px;text-underline-offset:3px}
-main{max-width:920px;margin:0 auto;padding:0 max(20px,env(safe-area-inset-right)) 80px max(20px,env(safe-area-inset-left))}
+main{max-width:1160px;margin:0 auto;padding:0 max(20px,env(safe-area-inset-right)) 80px max(20px,env(safe-area-inset-left))}
 section{margin-top:72px}
+section>p,.fold>summary>p,figure>figcaption{max-width:880px}
 h1{font-size:clamp(28px,4.6vw,44px);line-height:1.15;margin:12px 0 16px;letter-spacing:-.01em}
 h2{font-size:26px;line-height:1.25;margin:0 0 12px}
 h2::before{content:"";display:block;width:40px;height:4px;border-radius:2px;background:var(--teal);margin-bottom:14px}
@@ -130,11 +131,12 @@ footer{margin-top:72px;padding-top:20px;border-top:1px solid var(--grid);font-si
 figure{margin:0 0 14px}
 .fig{display:block;width:100%;padding:14px;background:#fff;border:1px solid var(--border);border-radius:14px;cursor:zoom-in;font:inherit;color:inherit}
 .fig img{display:block;width:100%;height:auto}
-.fig.narrow img{max-width:640px;margin:0 auto}
+.fig.narrow img{max-width:760px;margin:0 auto}
 figcaption{font-size:14px;color:var(--ink2);margin-top:8px}
 .thumbs figcaption b{color:var(--ink)}
 .term{border-bottom:2px dotted var(--teal);cursor:help}
-.thumbs .wide{grid-column:1/-1}.fig.mid img{max-width:820px;margin:0 auto}
+.thumbs .wide{grid-column:1/-1}
+.thumbs figure{display:grid;grid-template-rows:subgrid;grid-row:span 2;row-gap:0}.thumbs .fig{display:flex;flex-direction:column;justify-content:center}.fig.mid img{max-width:960px;margin:0 auto}
 dialog{border:0;border-radius:16px;padding:0;color:var(--ink);background:#fff;width:min(520px,94vw);max-height:92vh;max-height:92svh;overscroll-behavior:contain;box-shadow:0 20px 60px rgba(26,36,53,.35);
   transition:opacity 220ms var(--ease-out),transform 220ms var(--ease-out),overlay 220ms allow-discrete,display 220ms allow-discrete}
 dialog:not([open]){opacity:0;transform:scale(.96);transition-duration:150ms}
